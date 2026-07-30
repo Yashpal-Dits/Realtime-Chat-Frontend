@@ -12,7 +12,8 @@ import type {
 } from '../types';
 
 // @ts-ignore - Vite env
-const API_URL = (import.meta.env?.VITE_API_URL as string) || 'http://localhost:3000';
+const API_BASE = (import.meta.env?.VITE_API_URL as string) || 'http://localhost:4000';
+const API_URL = `${API_BASE}/api/v1`;
 
 class ApiClient {
   private accessToken: string | null = null;
@@ -42,7 +43,9 @@ class ApiClient {
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error(data.message || 'Request failed');
+      const err = new Error(data.message || 'Request failed');
+      (err as any).statusCode = response.status;
+      throw err;
     }
 
     return data.data ?? data;
@@ -73,7 +76,7 @@ class ApiClient {
     });
   }
 
-  async login(dto: LoginDto): Promise<{ user: User; tokens: AuthTokens }> {
+  async login(dto: LoginDto): Promise<{ accessToken: string; refreshToken: string; user: User }> {
     return this.request('/auth/login', {
       method: 'POST',
       body: JSON.stringify(dto),
