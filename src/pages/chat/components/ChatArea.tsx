@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowLeft,
@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useChatStore } from '../../../store/chatStore';
 import { useAuthStore } from '../../../store/authStore';
+import { socketManager } from '../../../lib/socket';
 import { format, isToday, isYesterday } from 'date-fns';
 import type { Message, Conversation } from '../../../types';
 
@@ -41,10 +42,6 @@ export default function ChatArea({ onBack }: ChatAreaProps) {
     hasMoreMessages,
     typingUsers,
     presenceMap,
-    sendMockMessage,
-    editMockMessage,
-    deleteMockMessage,
-    addMockReaction,
   } = useChatStore();
 
   const [messageText, setMessageText] = useState('');
@@ -55,6 +52,7 @@ export default function ChatArea({ onBack }: ChatAreaProps) {
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const conversationId = currentConversation?.id;
   const conversationMessages = conversationId ? messages[conversationId] || [] : [];
@@ -76,20 +74,31 @@ export default function ChatArea({ onBack }: ChatAreaProps) {
     inputRef.current?.focus();
   }, [conversationId]);
 
+  // Typing indicator
+  const handleTyping = useCallback(() => {
+    if (!conversationId) return;
+    socketManager.startTyping(conversationId);
+    if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+    typingTimeoutRef.current = setTimeout(() => {
+      socketManager.stopTyping(conversationId);
+    }, 2000);
+  }, [conversationId]);
+
   // ─── HANDLERS ──────────────────────────────────────────────────────────
 
   const handleSendMessage = () => {
     if (!messageText.trim() || !conversationId) return;
 
     if (editingMessage) {
-      editMockMessage(editingMessage.id, messageText);
+      socketManager.editMessage(editingMessage.id, messageText);
       setEditingMessage(null);
     } else {
-      sendMockMessage(conversationId, messageText, replyTo?.id);
+      socketManager.sendMessage(conversationId, messageText, 'text', replyTo?.id);
       setReplyTo(null);
     }
 
     setMessageText('');
+    socketManager.stopTyping(conversationId);
     inputRef.current?.focus();
   };
 
@@ -101,12 +110,12 @@ export default function ChatArea({ onBack }: ChatAreaProps) {
   };
 
   const handleReaction = (messageId: string, emoji: string) => {
-    addMockReaction(messageId, emoji);
+    socketManager.addReaction(messageId, emoji);
     setShowEmojiPicker(null);
   };
 
   const handleDeleteMessage = (messageId: string) => {
-    deleteMockMessage(messageId);
+    socketManager.deleteMessage(messageId);
     setShowMenu(null);
   };
 
@@ -231,7 +240,6 @@ export default function ChatArea({ onBack }: ChatAreaProps) {
 
       {/* ─── MESSAGES ───────────────────────────────────────────────────── */}
       <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4 scroll-smooth">
-        {/* Load More */}
         {hasMoreMessages[conversationId!] && (
           <div className="text-center">
             <button
@@ -246,7 +254,6 @@ export default function ChatArea({ onBack }: ChatAreaProps) {
 
         {messageGroups.map((group) => (
           <div key={group.date}>
-            {/* Date Separator */}
             <div className="flex items-center gap-4 my-6">
               <div className="flex-1 h-px bg-white/[0.06]" />
               <span className="text-xs text-gray-500 font-medium px-2">{group.date}</span>
@@ -266,15 +273,13 @@ export default function ChatArea({ onBack }: ChatAreaProps) {
                     transition={{ duration: 0.2 }}
                     className={`flex ${isOwn ? 'justify-end' : 'justify-start'} group relative`}
                   >
-                    <div className={`max-w-[80%] sm:max-w-[70%] ${isOwn ? '' : ''}`}>
-                      {/* Sender name in group chats */}
+                    <div className={`max-w-[80%] sm:max-w-[70%]`}>
                       {!isOwn && currentConversation.type === 'group' && !isDeleted && (
                         <p className="text-xs text-primary-400 font-medium mb-0.5 ml-1">
                           {msg.sender?.displayName}
                         </p>
                       )}
 
-                      {/* Reply Preview */}
                       {msg.replyToMessage && !isDeleted && (
                         <div className={`mb-1 px-3 py-1.5 rounded-lg text-xs bg-white/[0.03] border-l-2 border-primary-500/60 ${isOwn ? 'ml-auto max-w-[90%]' : 'max-w-[90%]'}`}>
                           <p className="text-primary-400/80 font-medium">{msg.replyToMessage.sender?.displayName}</p>
@@ -283,7 +288,6 @@ export default function ChatArea({ onBack }: ChatAreaProps) {
                       )}
 
                       <div className="flex items-end gap-1.5">
-                        {/* Message Bubble */}
                         <div
                           className={`relative px-4 py-2.5 rounded-2xl ${
                             isDeleted
@@ -315,7 +319,6 @@ export default function ChatArea({ onBack }: ChatAreaProps) {
                           )}
                         </div>
 
-                        {/* Quick actions */}
                         {!isDeleted && (
                           <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
                             <button onClick={() => setShowEmojiPicker(showEmojiPicker === msg.id ? null : msg.id)} className="p-1.5 text-gray-500 hover:text-white hover:bg-white/[0.06] rounded-lg transition-colors">
@@ -331,7 +334,6 @@ export default function ChatArea({ onBack }: ChatAreaProps) {
                         )}
                       </div>
 
-                      {/* Reactions */}
                       {msg.reactions?.length > 0 && (
                         <div className={`flex flex-wrap gap-1 mt-1 ${isOwn ? 'justify-end' : ''}`}>
                           {Object.entries(
@@ -351,7 +353,6 @@ export default function ChatArea({ onBack }: ChatAreaProps) {
                         </div>
                       )}
 
-                      {/* Emoji Picker Popup */}
                       <AnimatePresence>
                         {showEmojiPicker === msg.id && (
                           <motion.div
@@ -373,7 +374,6 @@ export default function ChatArea({ onBack }: ChatAreaProps) {
                         )}
                       </AnimatePresence>
 
-                      {/* Context Menu */}
                       <AnimatePresence>
                         {showMenu === msg.id && (
                           <motion.div
@@ -412,7 +412,6 @@ export default function ChatArea({ onBack }: ChatAreaProps) {
           </div>
         ))}
 
-        {/* Typing indicator */}
         <AnimatePresence>
           {typingText && (
             <motion.div
@@ -458,11 +457,7 @@ export default function ChatArea({ onBack }: ChatAreaProps) {
                 {replyTo && <p className="text-sm text-gray-400 truncate">{replyTo.content}</p>}
               </div>
               <button
-                onClick={() => {
-                  setReplyTo(null);
-                  setEditingMessage(null);
-                  setMessageText('');
-                }}
+                onClick={() => { setReplyTo(null); setEditingMessage(null); setMessageText(''); }}
                 className="p-1 text-gray-400 hover:text-white transition-colors text-lg"
               >
                 ✕
@@ -486,7 +481,10 @@ export default function ChatArea({ onBack }: ChatAreaProps) {
             <textarea
               ref={inputRef}
               value={messageText}
-              onChange={(e) => setMessageText(e.target.value)}
+              onChange={(e) => {
+                setMessageText(e.target.value);
+                handleTyping();
+              }}
               onKeyDown={handleKeyDown}
               placeholder="Type a message…"
               rows={1}

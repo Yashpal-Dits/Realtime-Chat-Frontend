@@ -1,14 +1,15 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { 
-  Search, 
-  Plus, 
-  Settings, 
-  MessageCircle, 
+import {
+  Search,
+  Plus,
+  Settings,
+  MessageCircle,
   Users,
   Zap,
   LogOut,
-  User
+  User,
+  UserPlus,
 } from 'lucide-react';
 import { useAuthStore } from '../../../store/authStore';
 import { useChatStore } from '../../../store/chatStore';
@@ -19,11 +20,23 @@ interface SidebarProps {
   onNewChat: () => void;
   onProfile: () => void;
   onSelectConversation: () => void;
+  onFriends: () => void;
 }
 
-export default function Sidebar({ onNewChat, onProfile, onSelectConversation }: SidebarProps) {
+export default function Sidebar({
+  onNewChat,
+  onProfile,
+  onSelectConversation,
+  onFriends,
+}: SidebarProps) {
   const { user, logout } = useAuthStore();
-  const { conversations, currentConversation, setCurrentConversation, presenceMap, typingUsers } = useChatStore();
+  const {
+    conversations,
+    currentConversation,
+    setCurrentConversation,
+    presenceMap,
+    typingUsers,
+  } = useChatStore();
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState<'chats' | 'groups'>('chats');
 
@@ -85,11 +98,20 @@ export default function Sidebar({ onNewChat, onProfile, onSelectConversation }: 
             </div>
             <span className="text-lg font-bold text-white">Pulse</span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1">
+            <button
+              onClick={onFriends}
+              className="p-2 rounded-lg hover:bg-white/[0.05] text-gray-400 hover:text-white transition-colors"
+              aria-label="People"
+              title="People"
+            >
+              <UserPlus className="w-5 h-5" />
+            </button>
             <button
               onClick={onNewChat}
               className="p-2 rounded-lg hover:bg-white/[0.05] text-gray-400 hover:text-white transition-colors"
               aria-label="New chat"
+              title="New chat"
             >
               <Plus className="w-5 h-5" />
             </button>
@@ -97,6 +119,7 @@ export default function Sidebar({ onNewChat, onProfile, onSelectConversation }: 
               onClick={onProfile}
               className="p-2 rounded-lg hover:bg-white/[0.05] text-gray-400 hover:text-white transition-colors"
               aria-label="Settings"
+              title="Settings"
             >
               <Settings className="w-5 h-5" />
             </button>
@@ -172,7 +195,8 @@ export default function Sidebar({ onNewChat, onProfile, onSelectConversation }: 
                   />
                 ) : (
                   <div className="w-12 h-12 rounded-full bg-gradient-to-br from-primary-500/30 to-accent-500/30 flex items-center justify-center text-xl">
-                    {avatar || getConversationName(conv).charAt(0).toUpperCase()}
+                    {avatar ||
+                      getConversationName(conv).charAt(0).toUpperCase()}
                   </div>
                 )}
                 {conv.type === 'direct' && (
@@ -192,12 +216,18 @@ export default function Sidebar({ onNewChat, onProfile, onSelectConversation }: 
                   </span>
                   {conv.lastMessage && (
                     <span className="text-xs text-gray-500 flex-shrink-0 ml-2">
-                      {formatDistanceToNow(new Date(conv.lastMessage.createdAt), { addSuffix: false })}
+                      {formatDistanceToNow(new Date(conv.lastMessage.createdAt), {
+                        addSuffix: false,
+                      })}
                     </span>
                   )}
                 </div>
                 <div className="flex items-center gap-2">
-                  <p className={`text-sm truncate ${typing ? 'text-primary-400' : 'text-gray-400'}`}>
+                  <p
+                    className={`text-sm truncate ${
+                      typing ? 'text-primary-400' : 'text-gray-400'
+                    }`}
+                  >
                     {typing || conv.lastMessage?.content || 'No messages yet'}
                   </p>
                   {conv.unreadCount > 0 && (
@@ -214,13 +244,24 @@ export default function Sidebar({ onNewChat, onProfile, onSelectConversation }: 
         {(activeTab === 'chats' ? directChats : groupChats).length === 0 && (
           <div className="text-center py-12 text-gray-500">
             <MessageCircle className="w-12 h-12 mx-auto mb-3 opacity-30" />
-            <p className="text-sm">No {activeTab === 'chats' ? 'conversations' : 'groups'} yet</p>
-            <button
-              onClick={onNewChat}
-              className="mt-3 text-primary-400 hover:text-primary-300 text-sm font-medium"
-            >
-              Start a new {activeTab === 'chats' ? 'chat' : 'group'}
-            </button>
+            <p className="text-sm">
+              No {activeTab === 'chats' ? 'conversations' : 'groups'} yet
+            </p>
+            {activeTab === 'chats' ? (
+              <button
+                onClick={onFriends}
+                className="mt-3 text-primary-400 hover:text-primary-300 text-sm font-medium"
+              >
+                Find people to chat with
+              </button>
+            ) : (
+              <button
+                onClick={onNewChat}
+                className="mt-3 text-primary-400 hover:text-primary-300 text-sm font-medium"
+              >
+                Create a group
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -228,16 +269,25 @@ export default function Sidebar({ onNewChat, onProfile, onSelectConversation }: 
       {/* User Profile */}
       <div className="p-3 border-t border-white/[0.06]">
         <div className="flex items-center gap-3 p-2 rounded-xl hover:bg-white/[0.03] transition-colors">
-          <button onClick={onProfile} className="flex items-center gap-3 flex-1">
+          <button
+            onClick={onProfile}
+            className="flex items-center gap-3 flex-1"
+          >
             {user?.avatarUrl ? (
-              <img src={user.avatarUrl} alt="" className="w-10 h-10 rounded-full object-cover" />
+              <img
+                src={user.avatarUrl}
+                alt=""
+                className="w-10 h-10 rounded-full object-cover"
+              />
             ) : (
               <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary-500 to-accent-500 flex items-center justify-center">
                 <User className="w-5 h-5 text-white" />
               </div>
             )}
             <div className="flex-1 text-left">
-              <p className="text-sm font-medium text-white truncate">{user?.displayName}</p>
+              <p className="text-sm font-medium text-white truncate">
+                {user?.displayName}
+              </p>
               <p className="text-xs text-gray-500">@{user?.username}</p>
             </div>
           </button>

@@ -4,11 +4,11 @@ export interface User {
   email: string;
   username: string;
   displayName: string;
-  avatarUrl?: string;
-  bio?: string;
-  isVerified: boolean;
+  avatarUrl?: string | null;
+  bio?: string | null;
+  status?: string | null;
+  emailVerified: boolean;
   createdAt: string;
-  updatedAt: string;
 }
 
 export interface AuthenticatedUser extends User {
@@ -132,7 +132,6 @@ export interface LoginDto {
 export interface RegisterDto {
   email: string;
   username: string;
-  displayName: string;
   password: string;
 }
 

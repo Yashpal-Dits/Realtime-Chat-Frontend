@@ -2,7 +2,7 @@ import { io, Socket } from 'socket.io-client';
 import type { Message, PresenceUpdate, TypingUpdate, CallSignal, Conversation } from '../types';
 
 // @ts-ignore - Vite env
-const SOCKET_URL = (import.meta.env?.VITE_SOCKET_URL as string) || 'http://localhost:3000';
+const SOCKET_URL = (import.meta.env?.VITE_SOCKET_URL as string) || 'http://localhost:4000';
 
 // WebSocket Event Names (from backend)
 export const WS_CLIENT_EVENT = {

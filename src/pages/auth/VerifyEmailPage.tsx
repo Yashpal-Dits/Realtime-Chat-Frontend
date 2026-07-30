@@ -1,7 +1,7 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Zap, ArrowRight, Loader2, RefreshCw } from 'lucide-react';
+import { Zap, ArrowRight, Loader2, RefreshCw, Mail } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
 import { api } from '../../lib/api';
 import toast from 'react-hot-toast';
@@ -9,26 +9,21 @@ import toast from 'react-hot-toast';
 export default function VerifyEmailPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const email = location.state?.email || '';
+  const stateEmail = (location.state as any)?.email || '';
   const { verifyEmail, isLoading } = useAuthStore();
+
+  const [email, setEmail] = useState(stateEmail);
   const [code, setCode] = useState(['', '', '', '', '', '']);
   const [resending, setResending] = useState(false);
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
-  useEffect(() => {
-    if (!email) {
-      navigate('/register');
-    }
-  }, [email, navigate]);
-
   const handleChange = (index: number, value: string) => {
     if (!/^\d*$/.test(value)) return;
-    
+
     const newCode = [...code];
     newCode[index] = value.slice(-1);
     setCode(newCode);
 
-    // Auto-focus next input
     if (value && index < 5) {
       inputRefs.current[index + 1]?.focus();
     }
@@ -44,14 +39,22 @@ export default function VerifyEmailPage() {
     e.preventDefault();
     const pastedData = e.clipboardData.getData('text').slice(0, 6);
     if (!/^\d+$/.test(pastedData)) return;
-    
-    const newCode = pastedData.split('').concat(Array(6 - pastedData.length).fill(''));
+
+    const newCode = pastedData
+      .split('')
+      .concat(Array(6 - pastedData.length).fill(''));
     setCode(newCode);
     inputRefs.current[Math.min(pastedData.length, 5)]?.focus();
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (!email.trim()) {
+      toast.error('Please enter your email');
+      return;
+    }
+
     const fullCode = code.join('');
     if (fullCode.length !== 6) {
       toast.error('Please enter the complete 6-digit code');
@@ -68,6 +71,10 @@ export default function VerifyEmailPage() {
   };
 
   const handleResend = async () => {
+    if (!email.trim()) {
+      toast.error('Please enter your email first');
+      return;
+    }
     setResending(true);
     try {
       await api.resendVerification(email);
@@ -99,33 +106,58 @@ export default function VerifyEmailPage() {
               <Zap className="w-6 h-6 text-white" fill="white" />
             </div>
           </Link>
-          <h1 className="text-2xl font-bold text-white mb-2">Verify your email</h1>
+          <h1 className="text-2xl font-bold text-white mb-2">
+            Verify your email
+          </h1>
           <p className="text-gray-400">
-            We sent a 6-digit code to
-            <br />
-            <span className="text-white font-medium">{email}</span>
+            {email
+              ? <>We sent a 6-digit code to <span className="text-white font-medium">{email}</span></>
+              : 'Enter your email and the verification code we sent you'}
           </p>
         </div>
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="p-6 rounded-2xl bg-white/[0.03] border border-white/[0.06]">
-            {/* Code Inputs */}
-            <div className="flex justify-center gap-2 sm:gap-3">
-              {code.map((digit, index) => (
+          <div className="p-6 rounded-2xl bg-white/[0.03] border border-white/[0.06] space-y-5">
+            {/* Email field — shown if not pre-filled, always editable */}
+            <div>
+              <label className="block text-sm font-medium text-gray-300 mb-2">
+                Email
+              </label>
+              <div className="relative">
+                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500" />
                 <input
-                  key={index}
-                  ref={(el) => { inputRefs.current[index] = el; }}
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={1}
-                  value={digit}
-                  onChange={(e) => handleChange(index, e.target.value)}
-                  onKeyDown={(e) => handleKeyDown(index, e)}
-                  onPaste={handlePaste}
-                  className="w-10 h-12 sm:w-12 sm:h-14 text-center text-xl font-bold bg-white/[0.03] border border-white/[0.08] rounded-xl text-white focus:outline-none focus:border-primary-500/50 focus:ring-1 focus:ring-primary-500/50 transition-all"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="w-full pl-12 pr-4 py-3 bg-white/[0.03] border border-white/[0.08] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-primary-500/50 focus:ring-1 focus:ring-primary-500/50 transition-all"
+                  placeholder="you@example.com"
+                  required
                 />
-              ))}
+              </div>
+            </div>
+
+            {/* Code Inputs */}
+            <div>
+              <label className="block text-sm font-medium text-gray-300 mb-2">
+                Verification Code
+              </label>
+              <div className="flex justify-center gap-2 sm:gap-3">
+                {code.map((digit, index) => (
+                  <input
+                    key={index}
+                    ref={(el) => { inputRefs.current[index] = el; }}
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={1}
+                    value={digit}
+                    onChange={(e) => handleChange(index, e.target.value)}
+                    onKeyDown={(e) => handleKeyDown(index, e)}
+                    onPaste={handlePaste}
+                    className="w-10 h-12 sm:w-12 sm:h-14 text-center text-xl font-bold bg-white/[0.03] border border-white/[0.08] rounded-xl text-white focus:outline-none focus:border-primary-500/50 focus:ring-1 focus:ring-primary-500/50 transition-all"
+                  />
+                ))}
+              </div>
             </div>
           </div>
 
@@ -152,14 +184,19 @@ export default function VerifyEmailPage() {
             disabled={resending}
             className="w-full py-3 text-gray-400 hover:text-white flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
           >
-            <RefreshCw className={`w-4 h-4 ${resending ? 'animate-spin' : ''}`} />
+            <RefreshCw
+              className={`w-4 h-4 ${resending ? 'animate-spin' : ''}`}
+            />
             Resend code
           </button>
         </form>
 
         {/* Back to Login */}
         <p className="text-center mt-6">
-          <Link to="/login" className="text-sm text-gray-500 hover:text-gray-300 transition-colors">
+          <Link
+            to="/login"
+            className="text-sm text-gray-500 hover:text-gray-300 transition-colors"
+          >
             ← Back to sign in
           </Link>
         </p>

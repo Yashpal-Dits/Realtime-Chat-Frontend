@@ -1,11 +1,12 @@
 import { motion } from 'framer-motion';
-import { MessageCircle, Plus, Zap } from 'lucide-react';
+import { MessageCircle, Plus, Zap, UserPlus } from 'lucide-react';
 
 interface EmptyStateProps {
   onNewChat: () => void;
+  onFriends?: () => void;
 }
 
-export default function EmptyState({ onNewChat }: EmptyStateProps) {
+export default function EmptyState({ onNewChat, onFriends }: EmptyStateProps) {
   return (
     <div className="h-full flex flex-col items-center justify-center bg-[#06060f] p-8">
       {/* Background */}
@@ -36,21 +37,34 @@ export default function EmptyState({ onNewChat }: EmptyStateProps) {
           Welcome to Pulse
         </h2>
         <p className="text-gray-400 mb-8 leading-relaxed">
-          Select a conversation from the sidebar or start a new chat to begin messaging. 
-          Stay connected with friends and groups in real-time.
+          Find people, add friends, and start chatting in real-time. Create groups to stay connected with everyone.
         </p>
 
-        <button
-          onClick={onNewChat}
-          className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-primary-600 to-accent-500 text-white font-semibold rounded-xl hover:shadow-lg hover:shadow-primary-500/25 transition-all"
-        >
-          <Plus className="w-5 h-5" />
-          Start New Chat
-        </button>
+        <div className="flex flex-col sm:flex-row gap-3 justify-center">
+          {onFriends && (
+            <button
+              onClick={onFriends}
+              className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-primary-600 to-accent-500 text-white font-semibold rounded-xl hover:shadow-lg hover:shadow-primary-500/25 transition-all"
+            >
+              <UserPlus className="w-5 h-5" />
+              Find People
+            </button>
+          )}
+          <button
+            onClick={onNewChat}
+            className="inline-flex items-center gap-2 px-6 py-3 border border-white/10 text-white font-semibold rounded-xl hover:bg-white/[0.03] transition-all"
+          >
+            <Plus className="w-5 h-5" />
+            New Chat
+          </button>
+        </div>
 
-        {/* Keyboard shortcut hint */}
         <p className="text-xs text-gray-600 mt-6">
-          Pro tip: Press <kbd className="px-2 py-1 bg-white/[0.05] rounded border border-white/[0.1] font-mono">Ctrl + N</kbd> to start a new chat
+          Pro tip: Press{' '}
+          <kbd className="px-2 py-1 bg-white/[0.05] rounded border border-white/[0.1] font-mono">
+            Ctrl + N
+          </kbd>{' '}
+          to start a new chat
         </p>
       </motion.div>
     </div>

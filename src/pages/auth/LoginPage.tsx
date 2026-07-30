@@ -20,8 +20,18 @@ export default function LoginPage() {
       await login(formData.email, formData.password);
       toast.success('Welcome back!');
       navigate('/chat');
-    } catch (error) {
-      toast.error((error as Error).message || 'Login failed');
+    } catch (error: any) {
+      const statusCode = error?.statusCode;
+      const message: string = error?.message || 'Login failed';
+
+      // 403 = email not verified → redirect to verify page
+      if (statusCode === 403 || message.toLowerCase().includes('verify your email')) {
+        toast.error('Please verify your email first');
+        navigate('/verify-email', { state: { email: formData.email } });
+        return;
+      }
+
+      toast.error(message);
     }
   };
 
@@ -55,9 +65,7 @@ export default function LoginPage() {
           <div className="p-6 rounded-2xl bg-white/[0.03] border border-white/[0.06] space-y-4">
             {/* Email */}
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-2">
-                Email
-              </label>
+              <label className="block text-sm font-medium text-gray-300 mb-2">Email</label>
               <div className="relative">
                 <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500" />
                 <input
@@ -73,9 +81,7 @@ export default function LoginPage() {
 
             {/* Password */}
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-2">
-                Password
-              </label>
+              <label className="block text-sm font-medium text-gray-300 mb-2">Password</label>
               <div className="relative">
                 <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500" />
                 <input
@@ -123,36 +129,6 @@ export default function LoginPage() {
             )}
           </button>
         </form>
-
-        {/* Demo Credentials */}
-        <div className="mt-6 p-4 rounded-xl bg-primary-500/[0.08] border border-primary-500/20">
-          <p className="text-xs text-primary-300 font-semibold uppercase tracking-wider mb-2">Demo Credentials</p>
-          <div className="space-y-1 text-sm">
-            <p className="text-gray-300">
-              <span className="text-gray-500">Email:</span>{' '}
-              <button
-                type="button"
-                onClick={() => setFormData({ email: 'demo@pulse.chat', password: 'password' })}
-                className="font-mono text-primary-400 hover:text-primary-300 transition-colors"
-              >
-                demo@pulse.chat
-              </button>
-            </p>
-            <p className="text-gray-300">
-              <span className="text-gray-500">Password:</span>{' '}
-              <span className="font-mono text-primary-400">password</span>
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              setFormData({ email: 'demo@pulse.chat', password: 'password' });
-            }}
-            className="mt-3 w-full py-2 text-xs font-semibold text-primary-400 border border-primary-500/30 rounded-lg hover:bg-primary-500/10 transition-colors"
-          >
-            Fill demo credentials
-          </button>
-        </div>
 
         {/* Sign Up Link */}
         <p className="text-center text-gray-400 mt-6">
