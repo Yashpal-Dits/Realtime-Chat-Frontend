@@ -16,19 +16,19 @@ const socials = [
 
 export default function Footer() {
   return (
-    <footer className="relative bg-[#04040c] border-t border-white/[0.05]">
+    <footer className="relative bg-footer border-t border-soft">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Main Footer */}
         <div className="py-16 grid grid-cols-2 md:grid-cols-6 gap-8">
           {/* Brand Column */}
           <div className="col-span-2">
             <a href="#" className="inline-flex items-center gap-2.5 mb-5">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary-500 to-accent-500 flex items-center justify-center shadow-lg shadow-primary-500/20">
-                <Zap className="w-5 h-5 text-white" fill="white" />
+              <div className="w-9 h-9 rounded-xl gradient-funky flex items-center justify-center shadow-lg shadow-[#5eead4]/20">
+                <Zap className="w-5 h-5" fill="#1a1520" stroke="#1a1520" />
               </div>
-              <span className="text-xl font-bold text-white tracking-tight">Pulse</span>
+              <span className="text-xl font-bold text-primary tracking-tight">Pulse</span>
             </a>
-            <p className="text-sm text-gray-400 leading-relaxed max-w-xs mb-6">
+            <p className="text-sm text-muted leading-relaxed max-w-xs mb-6">
               The next-generation messaging platform that keeps everyone connected. 
               Fast, secure, and beautifully designed.
             </p>
@@ -39,11 +39,11 @@ export default function Footer() {
                 <a
                   key={social.name}
                   href="#"
-                  className="w-9 h-9 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.06] hover:border-white/[0.12] flex items-center justify-center transition-all duration-300 group"
+                  className="w-9 h-9 rounded-lg bg-active/60 hover:bg-active border border-soft hover:border-hover flex items-center justify-center transition-all duration-300 group"
                   aria-label={social.name}
                 >
                   <svg
-                    className="w-4 h-4 text-gray-400 group-hover:text-white transition-colors duration-300"
+                    className="w-4 h-4 text-muted group-hover:text-primary transition-colors duration-300"
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke="currentColor"
@@ -61,13 +61,13 @@ export default function Footer() {
           {/* Link Columns */}
           {Object.entries(footerLinks).map(([category, links]) => (
             <div key={category}>
-              <h4 className="text-sm font-semibold text-white mb-4">{category}</h4>
+              <h4 className="text-sm font-semibold text-primary mb-4">{category}</h4>
               <ul className="space-y-2.5">
                 {links.map((link) => (
                   <li key={link}>
                     <a
                       href="#"
-                      className="text-sm text-gray-400 hover:text-white transition-colors duration-200"
+                      className="text-sm text-muted hover:text-primary transition-colors duration-200"
                     >
                       {link}
                     </a>
@@ -79,18 +79,18 @@ export default function Footer() {
         </div>
 
         {/* Bottom Bar */}
-        <div className="py-6 border-t border-white/[0.05] flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-sm text-gray-500">
+        <div className="py-6 border-t border-soft flex flex-col sm:flex-row items-center justify-between gap-4">
+          <p className="text-sm text-muted">
             © {new Date().getFullYear()} Pulse. All rights reserved.
           </p>
           <div className="flex items-center gap-6">
-            <a href="#" className="text-sm text-gray-500 hover:text-gray-300 transition-colors">
+            <a href="#" className="text-sm text-muted hover:text-secondary transition-colors">
               Privacy
             </a>
-            <a href="#" className="text-sm text-gray-500 hover:text-gray-300 transition-colors">
+            <a href="#" className="text-sm text-muted hover:text-secondary transition-colors">
               Terms
             </a>
-            <a href="#" className="text-sm text-gray-500 hover:text-gray-300 transition-colors">
+            <a href="#" className="text-sm text-muted hover:text-secondary transition-colors">
               Cookies
             </a>
           </div>

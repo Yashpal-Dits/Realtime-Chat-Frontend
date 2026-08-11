@@ -51,10 +51,10 @@ export default function Benefits() {
   const { ref, isVisible } = useScrollReveal(0.1);
 
   return (
-    <section ref={ref} className="relative py-24 sm:py-32 bg-[#06060f] overflow-hidden">
+    <section ref={ref} className="relative py-24 sm:py-32 bg-app overflow-hidden">
       {/* Background */}
       <div className="absolute inset-0">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1200px] h-[600px] bg-gradient-to-b from-primary-600/5 to-transparent rounded-full blur-[150px]" />
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1200px] h-[600px] bg-gradient-to-b from-[#5eead4]/5 to-transparent rounded-full blur-[150px]" />
       </div>
 
       <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -73,7 +73,7 @@ export default function Benefits() {
             initial={{ opacity: 0, y: 20 }}
             animate={isVisible ? { opacity: 1, y: 0 } : {}}
             transition={{ duration: 0.6, delay: 0.1 }}
-            className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight mb-6"
+            className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-primary tracking-tight mb-6"
           >
             Why millions{' '}
             <span className="gradient-text">choose Pulse</span>
@@ -82,7 +82,7 @@ export default function Benefits() {
             initial={{ opacity: 0, y: 20 }}
             animate={isVisible ? { opacity: 1, y: 0 } : {}}
             transition={{ duration: 0.6, delay: 0.2 }}
-            className="text-lg text-gray-400 leading-relaxed"
+            className="text-lg text-muted leading-relaxed"
           >
             We obsess over the details so you don't have to. Here's what sets Pulse apart from everything else.
           </motion.p>
@@ -98,20 +98,20 @@ export default function Benefits() {
               transition={{ duration: 0.5, delay: 0.15 + i * 0.08 }}
               className="group relative"
             >
-              <div className="relative h-full p-8 rounded-2xl bg-gradient-to-b from-white/[0.04] to-white/[0.01] border border-white/[0.06] hover:border-white/[0.12] transition-all duration-500 overflow-hidden">
+              <div className="relative h-full p-8 rounded-2xl bg-card border border-soft hover:border-hover transition-all duration-500 overflow-hidden">
                 {/* Corner accent */}
-                <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-primary-500/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
+                <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-[#5eead4]/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
                 
-                <benefit.icon className="w-8 h-8 text-primary-400 mb-5" strokeWidth={1.5} />
+                <benefit.icon className="w-8 h-8 text-[#5eead4] mb-5" strokeWidth={1.5} />
                 
                 {/* Stat highlight */}
                 <div className="mb-4">
                   <span className="text-3xl font-extrabold gradient-text">{benefit.stat}</span>
-                  <p className="text-xs text-gray-500 mt-1">{benefit.statLabel}</p>
+                  <p className="text-xs text-muted mt-1">{benefit.statLabel}</p>
                 </div>
 
-                <h3 className="text-lg font-semibold text-white mb-2">{benefit.title}</h3>
-                <p className="text-sm text-gray-400 leading-relaxed">{benefit.description}</p>
+                <h3 className="text-lg font-semibold text-primary mb-2">{benefit.title}</h3>
+                <p className="text-sm text-muted leading-relaxed">{benefit.description}</p>
               </div>
             </motion.div>
           ))}

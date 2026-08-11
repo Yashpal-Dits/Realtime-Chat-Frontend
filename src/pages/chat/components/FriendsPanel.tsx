@@ -11,8 +11,9 @@ import {
   MessageCircle,
   Loader2,
   Users,
-  Shield,
   ArrowLeft,
+  User as UserIcon,
+  Shield,
 } from 'lucide-react';
 import { useFriendsStore } from '../../../store/friendsStore';
 import { useChatStore } from '../../../store/chatStore';
@@ -48,12 +49,11 @@ export default function FriendsPanel({ onBack }: FriendsPanelProps) {
     unfriend,
   } = useFriendsStore();
 
-  const { createDirectConversation, setCurrentConversation } = useChatStore();
+  const { createDirectConversation, setCurrentConversation, presenceMap, fetchPresenceForFriends } = useChatStore();
 
   const [activeTab, setActiveTab] = useState<Tab>('discover');
   const [actionLoading, setActionLoading] = useState<string | null>(null);
 
-  // Load data on mount
   useEffect(() => {
     fetchAllUsers('');
     fetchFriends();
@@ -61,31 +61,31 @@ export default function FriendsPanel({ onBack }: FriendsPanelProps) {
     fetchOutgoingRequests();
   }, []);
 
-  // Debounced search
+  useEffect(() => {
+    if (activeTab === 'friends' && friends.length > 0) {
+      fetchPresenceForFriends();
+    }
+  }, [activeTab, friends.length]);
+
   useEffect(() => {
     const t = setTimeout(() => {
-      fetchAllUsers(searchQuery);
+      if (activeTab === 'discover') fetchAllUsers(searchQuery);
     }, 300);
     return () => clearTimeout(t);
-  }, [searchQuery]);
+  }, [searchQuery, activeTab]);
 
-  // Helper: check relationship status of a user
-  const getFriendStatus = (
-    uid: string,
-  ): 'friend' | 'incoming' | 'outgoing' | 'none' => {
+  const getFriendStatus = (uid: string): 'friend' | 'incoming' | 'outgoing' | 'none' => {
     if (friends.some((f) => f.id === uid)) return 'friend';
-    if (incomingRequests.some((r) => r.requesterId === uid)) return 'incoming';
-    if (outgoingRequests.some((r) => r.addresseeId === uid)) return 'outgoing';
+    if (incomingRequests.some((r) => r.user.id === uid)) return 'incoming';
+    if (outgoingRequests.some((r) => r.user.id === uid)) return 'outgoing';
     return 'none';
   };
 
   const getRequestId = (uid: string, direction: 'incoming' | 'outgoing') => {
-    if (direction === 'incoming')
-      return incomingRequests.find((r) => r.requesterId === uid)?.id;
-    return outgoingRequests.find((r) => r.addresseeId === uid)?.id;
+    if (direction === 'incoming') return incomingRequests.find((r) => r.user.id === uid)?.id;
+    return outgoingRequests.find((r) => r.user.id === uid)?.id;
   };
 
-  // Actions
   const handleSendRequest = async (uid: string) => {
     setActionLoading(uid);
     try {
@@ -114,9 +114,9 @@ export default function FriendsPanel({ onBack }: FriendsPanelProps) {
     setActionLoading(requestId);
     try {
       await declineRequest(requestId);
-      toast('Request declined');
+      toast('Request declined', { icon: '✕' });
     } catch (e) {
-      toast.error((e as Error).message || 'Failed to decline');
+      toast.error((e as Error).message || 'Failed');
     } finally {
       setActionLoading(null);
     }
@@ -126,7 +126,7 @@ export default function FriendsPanel({ onBack }: FriendsPanelProps) {
     setActionLoading(uid);
     try {
       await unfriend(uid);
-      toast('Unfriended');
+      toast('Unfriended', { icon: '✕' });
     } catch (e) {
       toast.error((e as Error).message || 'Failed');
     } finally {
@@ -147,29 +147,18 @@ export default function FriendsPanel({ onBack }: FriendsPanelProps) {
     }
   };
 
-  // Filtered discover list: exclude self, show relationship status
   const discoverUsers = allUsers.filter((u) => u.id !== user?.id);
 
   const tabs: { key: Tab; label: string; count?: number }[] = [
     { key: 'discover', label: 'Discover' },
     { key: 'friends', label: 'Friends', count: friends.length },
-    {
-      key: 'incoming',
-      label: 'Requests',
-      count: incomingRequests.length,
-    },
+    { key: 'incoming', label: 'Requests', count: incomingRequests.length },
     { key: 'outgoing', label: 'Sent' },
   ];
 
-  // ─── RENDER HELPERS ──────────────────────────────────────────────────
-
   function renderAvatar(u: User) {
     return u.avatarUrl ? (
-      <img
-        src={u.avatarUrl}
-        alt=""
-        className="w-12 h-12 rounded-full object-cover flex-shrink-0"
-      />
+      <img src={u.avatarUrl} alt="" className="w-12 h-12 rounded-full object-cover flex-shrink-0" />
     ) : (
       <div className="w-12 h-12 rounded-full bg-gradient-to-br from-primary-500/30 to-accent-500/30 flex items-center justify-center text-lg flex-shrink-0 font-semibold text-white/70">
         {u.displayName?.charAt(0)?.toUpperCase() || u.username?.charAt(0)?.toUpperCase()}
@@ -189,26 +178,18 @@ export default function FriendsPanel({ onBack }: FriendsPanelProps) {
         className="flex items-center gap-3 p-3 rounded-xl hover:bg-white/[0.03] transition-colors"
       >
         {renderAvatar(u)}
-
         <div className="flex-1 min-w-0">
-          <p className="font-medium text-white truncate text-sm">
-            {u.displayName}
-          </p>
+          <p className="font-medium text-white truncate text-sm">{u.displayName}</p>
           <p className="text-xs text-gray-500 truncate">@{u.username}</p>
         </div>
 
-        {/* Action button based on status */}
         {status === 'none' && (
           <button
             onClick={() => handleSendRequest(u.id)}
             disabled={loading}
             className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-primary-500/20 text-primary-400 hover:bg-primary-500/30 transition-colors disabled:opacity-50"
           >
-            {loading ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : (
-              <UserPlus className="w-3.5 h-3.5" />
-            )}
+            {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <UserPlus className="w-3.5 h-3.5" />}
             Add
           </button>
         )}
@@ -265,26 +246,24 @@ export default function FriendsPanel({ onBack }: FriendsPanelProps) {
 
   return (
     <div className="h-full bg-[#0a0a18] border-r border-white/[0.06] flex flex-col">
-      {/* Header */}
       <div className="p-4 border-b border-white/[0.06]">
         <div className="flex items-center gap-3 mb-4">
           <button
             onClick={onBack}
-            className="p-2 -ml-2 text-gray-400 hover:text-white hover:bg-white/[0.05] rounded-lg transition-colors"
+            className="p-2 -ml-2 text-gray-400 hover:text-white hover:bg-white/[0.05] rounded-lg"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
           <h2 className="text-lg font-bold text-white">People</h2>
         </div>
 
-        {/* Search */}
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search people..."
+            placeholder={activeTab === 'discover' ? 'Search people...' : 'Filter...'}
             className="w-full pl-10 pr-4 py-2.5 bg-white/[0.03] border border-white/[0.06] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-primary-500/50 text-sm"
           />
           {isLoadingUsers && (
@@ -293,7 +272,6 @@ export default function FriendsPanel({ onBack }: FriendsPanelProps) {
         </div>
       </div>
 
-      {/* Tabs */}
       <div className="flex px-3 pt-3 gap-1 overflow-x-auto">
         {tabs.map((tab) => (
           <button
@@ -315,119 +293,88 @@ export default function FriendsPanel({ onBack }: FriendsPanelProps) {
         ))}
       </div>
 
-      {/* Content */}
       <div className="flex-1 overflow-y-auto p-2">
         <AnimatePresence mode="wait">
-          {/* ─── DISCOVER ─── */}
           {activeTab === 'discover' && (
-            <motion.div
-              key="discover"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="space-y-0.5"
-            >
-              {discoverUsers.length === 0 && !isLoadingUsers && (
+            <motion.div key="discover" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-0.5">
+              {discoverUsers.length === 0 && !isLoadingUsers && !searchQuery.trim() && (
                 <div className="text-center py-16 text-gray-500">
                   <Users className="w-12 h-12 mx-auto mb-3 opacity-30" />
+                  <p className="text-sm">Search for people to add</p>
+                  <p className="text-xs mt-1 text-gray-600">Type a name or @username</p>
+                </div>
+              )}
+              {discoverUsers.length === 0 && !isLoadingUsers && searchQuery.trim() && (
+                <div className="text-center py-16 text-gray-500">
+                  <UserIcon className="w-12 h-12 mx-auto mb-3 opacity-30" />
                   <p className="text-sm">No users found</p>
-                  <p className="text-xs mt-1 text-gray-600">
-                    Try a different search term
-                  </p>
                 </div>
               )}
               {discoverUsers.map(renderUserRow)}
             </motion.div>
           )}
 
-          {/* ─── FRIENDS ─── */}
           {activeTab === 'friends' && (
-            <motion.div
-              key="friends"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="space-y-0.5"
-            >
+            <motion.div key="friends" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-0.5">
               {isLoadingFriends && friends.length === 0 && (
-                <div className="text-center py-16">
-                  <Loader2 className="w-6 h-6 mx-auto text-gray-500 animate-spin" />
-                </div>
+                <div className="text-center py-16"><Loader2 className="w-6 h-6 mx-auto text-gray-500 animate-spin" /></div>
               )}
               {!isLoadingFriends && friends.length === 0 && (
                 <div className="text-center py-16 text-gray-500">
                   <UserCheck className="w-12 h-12 mx-auto mb-3 opacity-30" />
                   <p className="text-sm">No friends yet</p>
-                  <p className="text-xs mt-1 text-gray-600">
-                    Discover people and send requests
-                  </p>
+                  <p className="text-xs mt-1 text-gray-600">Discover people and send requests</p>
                 </div>
               )}
-              {friends.map((f) => (
-                <motion.div
-                  key={f.id}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="flex items-center gap-3 p-3 rounded-xl hover:bg-white/[0.03] transition-colors"
-                >
-                  <div className="relative flex-shrink-0">
-                    {renderAvatar(f)}
-                    <div
-                      className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-[#0a0a18] ${
-                        f.status === 'online' ? 'bg-green-500' : 'bg-gray-500'
-                      }`}
-                    />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium text-white truncate text-sm">
-                      {f.displayName}
-                    </p>
-                    <p className="text-xs text-gray-500">@{f.username}</p>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      onClick={() => handleStartChat(f.id)}
-                      disabled={actionLoading === `chat-${f.id}`}
-                      className="p-2 rounded-lg bg-primary-500/20 text-primary-400 hover:bg-primary-500/30 transition-colors disabled:opacity-50"
-                      title="Start chat"
-                    >
-                      {actionLoading === `chat-${f.id}` ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                      ) : (
-                        <MessageCircle className="w-4 h-4" />
-                      )}
-                    </button>
-                    <button
-                      onClick={() => handleUnfriend(f.id)}
-                      disabled={actionLoading === f.id}
-                      className="p-2 rounded-lg bg-white/[0.04] text-gray-400 hover:bg-red-500/20 hover:text-red-400 transition-colors disabled:opacity-50"
-                      title="Unfriend"
-                    >
-                      {actionLoading === f.id ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                      ) : (
-                        <UserX className="w-4 h-4" />
-                      )}
-                    </button>
-                  </div>
-                </motion.div>
-              ))}
+              {friends.map((f) => {
+                const online = presenceMap[f.id]?.status === 'online';
+                return (
+                  <motion.div
+                    key={f.id}
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="flex items-center gap-3 p-3 rounded-xl hover:bg-white/[0.03] transition-colors"
+                  >
+                    <div className="relative flex-shrink-0">
+                      {renderAvatar(f)}
+                      <div className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-[#0a0a18] ${online ? 'bg-green-500' : 'bg-gray-500'}`} />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-medium text-white truncate text-sm">{f.displayName}</p>
+                      <p className="text-xs text-gray-500">@{f.username}</p>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        onClick={() => handleStartChat(f.id)}
+                        disabled={actionLoading === `chat-${f.id}`}
+                        className="p-2 rounded-lg bg-primary-500/20 text-primary-400 hover:bg-primary-500/30 transition-colors disabled:opacity-50"
+                        title="Start chat"
+                      >
+                        {actionLoading === `chat-${f.id}` ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <MessageCircle className="w-4 h-4" />
+                        )}
+                      </button>
+                      <button
+                        onClick={() => handleUnfriend(f.id)}
+                        disabled={actionLoading === f.id}
+                        className="p-2 rounded-lg bg-white/[0.04] text-gray-400 hover:bg-red-500/20 hover:text-red-400 transition-colors disabled:opacity-50"
+                        title="Unfriend"
+                      >
+                        {actionLoading === f.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <UserX className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </motion.div>
+                );
+              })}
             </motion.div>
           )}
 
-          {/* ─── INCOMING REQUESTS ─── */}
           {activeTab === 'incoming' && (
-            <motion.div
-              key="incoming"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="space-y-0.5"
-            >
+            <motion.div key="incoming" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-0.5">
               {isLoadingRequests && incomingRequests.length === 0 && (
-                <div className="text-center py-16">
-                  <Loader2 className="w-6 h-6 mx-auto text-gray-500 animate-spin" />
-                </div>
+                <div className="text-center py-16"><Loader2 className="w-6 h-6 mx-auto text-gray-500 animate-spin" /></div>
               )}
               {!isLoadingRequests && incomingRequests.length === 0 && (
                 <div className="text-center py-16 text-gray-500">
@@ -436,45 +383,27 @@ export default function FriendsPanel({ onBack }: FriendsPanelProps) {
                 </div>
               )}
               {incomingRequests.map((req) => {
-                const reqUser = req.requester;
                 const loading = actionLoading === req.id;
                 return (
-                  <motion.div
-                    key={req.id}
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="flex items-center gap-3 p-3 rounded-xl hover:bg-white/[0.03] transition-colors"
-                  >
-                    {reqUser ? (
-                      renderAvatar(reqUser)
-                    ) : (
-                      <div className="w-12 h-12 rounded-full bg-white/[0.05] flex-shrink-0" />
-                    )}
+                  <motion.div key={req.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex items-center gap-3 p-3 rounded-xl hover:bg-white/[0.03]">
+                    {renderAvatar(req.user)}
                     <div className="flex-1 min-w-0">
-                      <p className="font-medium text-white truncate text-sm">
-                        {reqUser?.displayName || 'Unknown'}
-                      </p>
-                      <p className="text-xs text-gray-500">
-                        @{reqUser?.username || '?'}
-                      </p>
+                      <p className="font-medium text-white truncate text-sm">{req.user.displayName}</p>
+                      <p className="text-xs text-gray-500">@{req.user.username}</p>
                     </div>
                     <div className="flex items-center gap-1.5">
                       <button
                         onClick={() => handleAccept(req.id)}
                         disabled={loading}
-                        className="flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg bg-green-500/20 text-green-400 hover:bg-green-500/30 transition-colors disabled:opacity-50"
+                        className="flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg bg-green-500/20 text-green-400 hover:bg-green-500/30 disabled:opacity-50"
                       >
-                        {loading ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        ) : (
-                          <Check className="w-3.5 h-3.5" />
-                        )}
+                        {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
                         Accept
                       </button>
                       <button
                         onClick={() => handleDecline(req.id)}
                         disabled={loading}
-                        className="flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg bg-red-500/20 text-red-400 hover:bg-red-500/30 transition-colors disabled:opacity-50"
+                        className="flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg bg-red-500/20 text-red-400 hover:bg-red-500/30 disabled:opacity-50"
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
@@ -485,50 +414,27 @@ export default function FriendsPanel({ onBack }: FriendsPanelProps) {
             </motion.div>
           )}
 
-          {/* ─── OUTGOING REQUESTS ─── */}
           {activeTab === 'outgoing' && (
-            <motion.div
-              key="outgoing"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="space-y-0.5"
-            >
+            <motion.div key="outgoing" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-0.5">
               {outgoingRequests.length === 0 && (
                 <div className="text-center py-16 text-gray-500">
                   <Clock className="w-12 h-12 mx-auto mb-3 opacity-30" />
                   <p className="text-sm">No pending requests</p>
                 </div>
               )}
-              {outgoingRequests.map((req) => {
-                const reqUser = req.addressee;
-                return (
-                  <motion.div
-                    key={req.id}
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="flex items-center gap-3 p-3 rounded-xl hover:bg-white/[0.03] transition-colors"
-                  >
-                    {reqUser ? (
-                      renderAvatar(reqUser)
-                    ) : (
-                      <div className="w-12 h-12 rounded-full bg-white/[0.05] flex-shrink-0" />
-                    )}
-                    <div className="flex-1 min-w-0">
-                      <p className="font-medium text-white truncate text-sm">
-                        {reqUser?.displayName || 'Unknown'}
-                      </p>
-                      <p className="text-xs text-gray-500">
-                        @{reqUser?.username || '?'}
-                      </p>
-                    </div>
-                    <span className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-amber-500/10 text-amber-400">
-                      <Clock className="w-3.5 h-3.5" />
-                      Waiting
-                    </span>
-                  </motion.div>
-                );
-              })}
+              {outgoingRequests.map((req) => (
+                <motion.div key={req.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex items-center gap-3 p-3 rounded-xl hover:bg-white/[0.03]">
+                  {renderAvatar(req.user)}
+                  <div className="flex-1 min-w-0">
+                    <p className="font-medium text-white truncate text-sm">{req.user.displayName}</p>
+                    <p className="text-xs text-gray-500">@{req.user.username}</p>
+                  </div>
+                  <span className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-amber-500/10 text-amber-400">
+                    <Clock className="w-3.5 h-3.5" />
+                    Waiting
+                  </span>
+                </motion.div>
+              ))}
             </motion.div>
           )}
         </AnimatePresence>

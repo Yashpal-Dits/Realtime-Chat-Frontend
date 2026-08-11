@@ -10,13 +10,15 @@ interface AuthState {
   isLoading: boolean;
   isAuthenticated: boolean;
 
+  setAuth: (user: User, tokens: AuthTokens) => void;
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, username: string, password: string) => Promise<void>;
   verifyEmail: (email: string, code: string) => Promise<void>;
   logout: () => Promise<void>;
-  refreshAuth: () => Promise<void>;
+  refreshAuth: () => Promise<boolean>;
   updateUser: (data: Partial<User>) => void;
   setLoading: (loading: boolean) => void;
+  init: () => void;
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -27,12 +29,32 @@ export const useAuthStore = create<AuthState>()(
       isLoading: false,
       isAuthenticated: false,
 
+      setAuth: (user, tokens) => {
+        api.setTokens(tokens.accessToken, tokens.refreshToken);
+        (window as any).__pulseMe = user.id;
+        set({ user, tokens, isAuthenticated: true });
+      },
+
+      init: () => {
+        const { tokens, user } = get();
+        if (tokens?.accessToken) {
+          api.setTokens(tokens.accessToken, tokens.refreshToken);
+        }
+        if (user?.id) (window as any).__pulseMe = user.id;
+        api.onRefreshFailure(() => {
+          socketManager.disconnect();
+          api.setTokens(null, null);
+          set({ user: null, tokens: null, isAuthenticated: false });
+        });
+      },
+
       login: async (email, password) => {
         set({ isLoading: true });
         try {
           const { accessToken, refreshToken, user } = await api.login({ email, password });
           const tokens = { accessToken, refreshToken };
-          api.setAccessToken(accessToken);
+          api.setTokens(accessToken, refreshToken);
+          (window as any).__pulseMe = user.id;
           set({ user, tokens, isAuthenticated: true, isLoading: false });
         } catch (error) {
           set({ isLoading: false });
@@ -54,7 +76,7 @@ export const useAuthStore = create<AuthState>()(
       verifyEmail: async (email, code) => {
         set({ isLoading: true });
         try {
-          await api.verifyEmail({ email, code });
+          await api.verifyEmail(email, code);
           set({ isLoading: false });
         } catch (error) {
           set({ isLoading: false });
@@ -72,7 +94,7 @@ export const useAuthStore = create<AuthState>()(
           // swallow
         }
         socketManager.disconnect();
-        api.setAccessToken(null);
+        api.setTokens(null, null);
         set({ user: null, tokens: null, isAuthenticated: false });
       },
 
@@ -80,14 +102,20 @@ export const useAuthStore = create<AuthState>()(
         const { tokens } = get();
         if (!tokens?.refreshToken) {
           set({ isAuthenticated: false });
-          return;
+          return false;
         }
         try {
           const newTokens = await api.refreshTokens(tokens.refreshToken);
-          api.setAccessToken(newTokens.accessToken);
+          api.setTokens(newTokens.accessToken, newTokens.refreshToken);
           set({ tokens: newTokens, isAuthenticated: true });
+          // fetch user info
+          const me = await api.getMe();
+          (window as any).__pulseMe = me.id;
+          set({ user: me });
+          return true;
         } catch {
           set({ user: null, tokens: null, isAuthenticated: false });
+          return false;
         }
       },
 

@@ -1,10 +1,10 @@
 import { create } from 'zustand';
-import type { User, FriendRequest, Friend } from '../types';
+import type { User, FriendRequest } from '../types';
 import { api } from '../lib/api';
 
 interface FriendsState {
   allUsers: User[];
-  friends: Friend[];
+  friends: User[];
   incomingRequests: FriendRequest[];
   outgoingRequests: FriendRequest[];
   isLoadingUsers: boolean;
@@ -22,12 +22,13 @@ interface FriendsState {
   declineRequest: (requestId: string) => Promise<void>;
   unfriend: (userId: string) => Promise<void>;
   blockUser: (userId: string) => Promise<void>;
+  refreshAll: () => Promise<void>;
   reset: () => void;
 }
 
 const initial = {
   allUsers: [] as User[],
-  friends: [] as Friend[],
+  friends: [] as User[],
   incomingRequests: [] as FriendRequest[],
   outgoingRequests: [] as FriendRequest[],
   isLoadingUsers: false,
@@ -44,7 +45,12 @@ export const useFriendsStore = create<FriendsState>()((set, get) => ({
   fetchAllUsers: async (q) => {
     set({ isLoadingUsers: true });
     try {
-      const users = await api.searchUsers(q ?? get().searchQuery ?? '');
+      const query = (q ?? get().searchQuery ?? '').trim();
+      if (!query) {
+        set({ allUsers: [], isLoadingUsers: false });
+        return;
+      }
+      const users = await api.searchUsers(query);
       set({ allUsers: users, isLoadingUsers: false });
     } catch {
       set({ isLoadingUsers: false });
@@ -76,37 +82,41 @@ export const useFriendsStore = create<FriendsState>()((set, get) => ({
       const outgoingRequests = await api.getOutgoingRequests();
       set({ outgoingRequests });
     } catch {
-      // swallow
+      /* swallow */
     }
   },
 
   sendRequest: async (addresseeId) => {
     await api.sendFriendRequest(addresseeId);
-    // Refresh outgoing list
-    get().fetchOutgoingRequests();
+    await get().fetchOutgoingRequests();
   },
 
   acceptRequest: async (requestId) => {
-    await api.respondToRequest(requestId, 'accepted');
-    // Refresh both lists
-    get().fetchIncomingRequests();
-    get().fetchFriends();
+    await api.respondToRequest(requestId, 'ACCEPTED');
+    await Promise.all([get().fetchIncomingRequests(), get().fetchFriends()]);
   },
 
   declineRequest: async (requestId) => {
-    await api.respondToRequest(requestId, 'declined');
-    get().fetchIncomingRequests();
+    await api.respondToRequest(requestId, 'DECLINED');
+    await get().fetchIncomingRequests();
   },
 
   unfriend: async (userId) => {
     await api.unfriend(userId);
-    get().fetchFriends();
+    await get().fetchFriends();
   },
 
   blockUser: async (userId) => {
     await api.blockUser(userId);
-    get().fetchFriends();
-    get().fetchIncomingRequests();
+    await Promise.all([get().fetchFriends(), get().fetchIncomingRequests()]);
+  },
+
+  refreshAll: async () => {
+    await Promise.all([
+      get().fetchFriends(),
+      get().fetchIncomingRequests(),
+      get().fetchOutgoingRequests(),
+    ]);
   },
 
   reset: () => set(initial),

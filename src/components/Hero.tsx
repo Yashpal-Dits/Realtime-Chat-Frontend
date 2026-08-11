@@ -11,19 +11,19 @@ const chatMessages = [
 
 export default function Hero() {
   return (
-    <section className="relative min-h-screen flex items-center overflow-hidden bg-[#06060f] pt-20">
+    <section className="relative min-h-screen flex items-center overflow-hidden bg-app pt-20">
       {/* Background Effects */}
       <div className="absolute inset-0">
         {/* Large gradient orbs */}
-        <div className="absolute top-1/4 left-1/4 w-[600px] h-[600px] bg-primary-600/15 rounded-full blur-[128px] animate-pulse-glow" />
-        <div className="absolute bottom-1/4 right-1/4 w-[500px] h-[500px] bg-accent-500/10 rounded-full blur-[128px] animate-pulse-glow" style={{ animationDelay: '1.5s' }} />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-violet-600/5 rounded-full blur-[150px]" />
+        <div className="absolute top-1/4 left-1/4 w-[600px] h-[600px] bg-[#5eead4]/10 rounded-full blur-[128px] animate-pulse-glow" />
+        <div className="absolute bottom-1/4 right-1/4 w-[500px] h-[500px] bg-[#fbbf9a]/8 rounded-full blur-[128px] animate-pulse-glow" style={{ animationDelay: '1.5s' }} />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-[#a78bfa]/4 rounded-full blur-[150px]" />
         
-        {/* Grid pattern */}
-        <div className="absolute inset-0 opacity-[0.03]" style={{
-          backgroundImage: `linear-gradient(rgba(255,255,255,0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.1) 1px, transparent 1px)`,
-          backgroundSize: '60px 60px'
-        }} />
+        {/* Grid pattern (theme-aware via CSS vars) */}
+        <div
+          className="absolute inset-0 opacity-[0.08] dark-pattern"
+          style={{ backgroundSize: '60px 60px' }}
+        />
       </div>
 
       {/* Floating elements */}
@@ -33,7 +33,7 @@ export default function Hero() {
         className="absolute top-32 left-[10%] hidden lg:block"
       >
         <div className="glass rounded-2xl p-3 shadow-2xl">
-          <MessageCircle className="w-6 h-6 text-primary-400" />
+          <MessageCircle className="w-6 h-6 text-[#5eead4]" />
         </div>
       </motion.div>
       <motion.div
@@ -42,7 +42,7 @@ export default function Hero() {
         className="absolute top-48 right-[8%] hidden lg:block"
       >
         <div className="glass rounded-2xl p-3 shadow-2xl">
-          <Heart className="w-6 h-6 text-accent-400" />
+          <Heart className="w-6 h-6 text-[#fbbf9a]" />
         </div>
       </motion.div>
       <motion.div
@@ -73,13 +73,13 @@ export default function Hero() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.2 }}
-              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full glass border border-primary-500/20 mb-8"
+              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full glass border border-[#5eead4]/20 mb-8"
             >
               <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75" />
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500" />
               </span>
-              <span className="text-sm font-medium text-gray-300">
+              <span className="text-sm font-medium text-secondary">
                 Now live — 2M+ people connected
               </span>
             </motion.div>
@@ -89,7 +89,7 @@ export default function Hero() {
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.7, delay: 0.3 }}
-              className="text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-extrabold tracking-tight text-white leading-[1.1] mb-6"
+              className="text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-extrabold tracking-tight text-primary leading-[1.1] mb-6"
             >
               Chat that feels{' '}
               <span className="gradient-text">instant.</span>
@@ -103,7 +103,7 @@ export default function Hero() {
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.7, delay: 0.45 }}
-              className="text-lg sm:text-xl text-gray-400 leading-relaxed max-w-xl mx-auto lg:mx-0 mb-10"
+              className="text-lg sm:text-xl text-muted leading-relaxed max-w-xl mx-auto lg:mx-0 mb-10"
             >
               The next-gen messaging platform that combines the best of WhatsApp, 
               Instagram, and more — all in one beautiful, blazing-fast app.
@@ -118,15 +118,15 @@ export default function Hero() {
             >
               <Link
                 to="/register"
-                className="group relative inline-flex items-center gap-2 px-8 py-4 text-base font-semibold text-white rounded-2xl overflow-hidden transition-all duration-500 hover:scale-[1.02] active:scale-[0.98] shadow-2xl shadow-primary-500/25 hover:shadow-primary-500/40 w-full sm:w-auto justify-center"
+                className="group relative inline-flex items-center gap-2 px-8 py-4 text-base font-semibold rounded-2xl overflow-hidden transition-all duration-500 hover:scale-[1.02] active:scale-[0.98] shadow-2xl shadow-[#a78bfa]/20 hover:shadow-[#5eead4]/30 w-full sm:w-auto justify-center"
               >
-                <div className="absolute inset-0 bg-gradient-to-r from-primary-600 via-primary-500 to-accent-500" />
-                <div className="absolute inset-0 bg-gradient-to-r from-primary-500 via-accent-500 to-primary-500 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-                <span className="relative">Start Chatting Free</span>
-                <ArrowRight className="relative w-5 h-5 group-hover:translate-x-1 transition-transform duration-300" />
+                <div className="absolute inset-0 bg-gradient-to-r from-[#5eead4] via-[#a78bfa] to-[#fbbf9a]" />
+                <div className="absolute inset-0 bg-gradient-to-r from-[#a78bfa] via-[#fbbf9a] to-[#5eead4] opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+                <span className="relative text-gray-900">Start Chatting Free</span>
+                <ArrowRight className="relative w-5 h-5 text-gray-900 group-hover:translate-x-1 transition-transform duration-300" />
               </Link>
-              <button className="group inline-flex items-center gap-3 px-6 py-4 text-base font-medium text-gray-300 hover:text-white transition-colors duration-300 w-full sm:w-auto justify-center">
-                <div className="flex items-center justify-center w-11 h-11 rounded-full glass border border-white/10 group-hover:border-white/20 transition-all duration-300 group-hover:scale-110">
+              <button className="group inline-flex items-center gap-3 px-6 py-4 text-base font-medium text-secondary hover:text-primary transition-colors duration-300 w-full sm:w-auto justify-center">
+                <div className="flex items-center justify-center w-11 h-11 rounded-full glass border border-default group-hover:border-hover transition-all duration-300 group-hover:scale-110">
                   <Play className="w-4 h-4 ml-0.5" fill="currentColor" />
                 </div>
                 Watch Demo
@@ -146,8 +146,8 @@ export default function Hero() {
                 { value: '150+', label: 'Countries' },
               ].map((stat) => (
                 <div key={stat.label} className="text-center lg:text-left">
-                  <div className="text-2xl font-bold text-white">{stat.value}</div>
-                  <div className="text-sm text-gray-500">{stat.label}</div>
+                  <div className="text-2xl font-bold text-primary">{stat.value}</div>
+                  <div className="text-sm text-muted">{stat.label}</div>
                 </div>
               ))}
             </motion.div>
@@ -163,15 +163,15 @@ export default function Hero() {
             {/* Phone Frame */}
             <div className="relative mx-auto w-[340px]">
               {/* Glow behind phone */}
-              <div className="absolute -inset-8 bg-gradient-to-br from-primary-500/20 via-accent-500/10 to-transparent rounded-[48px] blur-2xl" />
+              <div className="absolute -inset-8 bg-gradient-to-br from-[#5eead4]/15 via-[#fbbf9a]/8 to-transparent rounded-[48px] blur-2xl" />
               
               {/* Phone body */}
-              <div className="relative bg-[#0d0d1f] rounded-[40px] border border-white/10 shadow-2xl shadow-black/50 overflow-hidden p-1.5">
-                <div className="bg-[#111127] rounded-[34px] overflow-hidden">
+              <div className="relative bg-surface rounded-[40px] border border-default shadow-lg overflow-hidden p-1.5">
+                <div className="bg-elevated rounded-[34px] overflow-hidden">
                   {/* Status Bar */}
                   <div className="flex items-center justify-between px-6 pt-3 pb-2">
-                    <span className="text-xs text-gray-400 font-medium">9:41</span>
-                    <div className="w-24 h-6 bg-black rounded-full" />
+                    <span className="text-xs text-muted font-medium">9:41</span>
+                    <div className="w-24 h-6 bg-bezel rounded-full" />
                     <div className="flex items-center gap-1">
                       <div className="w-4 h-2.5 border border-gray-400 rounded-sm">
                         <div className="w-2.5 h-1.5 bg-green-400 rounded-sm m-px" />
@@ -180,20 +180,20 @@ export default function Hero() {
                   </div>
 
                   {/* Chat Header */}
-                  <div className="flex items-center gap-3 px-4 py-3 border-b border-white/5">
-                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary-500 to-accent-500 flex items-center justify-center text-lg">
+                  <div className="flex items-center gap-3 px-4 py-3 border-b border-subtle">
+                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#5eead4] via-[#a78bfa] to-[#fbbf9a] flex items-center justify-center text-lg">
                       👥
                     </div>
                     <div className="flex-1">
-                      <div className="text-sm font-semibold text-white">The Squad 🔥</div>
+                      <div className="text-sm font-semibold text-primary">The Squad 🔥</div>
                       <div className="flex items-center gap-1.5">
                         <div className="w-1.5 h-1.5 rounded-full bg-green-400" />
-                        <span className="text-xs text-gray-400">4 online</span>
+                        <span className="text-xs text-muted">4 online</span>
                       </div>
                     </div>
                     <div className="flex items-center gap-3">
-                      <Video className="w-5 h-5 text-gray-400" />
-                      <Smile className="w-5 h-5 text-gray-400" />
+                      <Video className="w-5 h-5 text-muted" />
+                      <Smile className="w-5 h-5 text-muted" />
                     </div>
                   </div>
 
@@ -211,14 +211,14 @@ export default function Hero() {
                           <div className="text-lg flex-shrink-0">{msg.avatar}</div>
                         )}
                         <div
-                          className={`max-w-[75%] px-4 py-2.5 rounded-2xl ${
+                          className={`max-w-[75%] px-4 py-2.5 rounded-2xl text-[13px] ${
                             msg.side === 'right'
-                              ? 'bg-gradient-to-r from-primary-600 to-primary-500 text-white rounded-br-md'
-                              : 'bg-white/[0.07] text-gray-200 rounded-bl-md'
+                              ? 'bg-gradient-to-br from-[#5eead4]/90 via-[#a78bfa]/70 to-[#fbbf9a]/80 text-gray-900 rounded-br-md shadow-sm'
+                              : 'bg-bubble-in text-secondary rounded-bl-md border border-subtle'
                           }`}
                         >
-                          <p className="text-sm leading-relaxed">{msg.text}</p>
-                          <p className={`text-[10px] mt-1 ${msg.side === 'right' ? 'text-primary-200' : 'text-gray-500'}`}>
+                          <p className="leading-relaxed">{msg.text}</p>
+                          <p className={`text-[10px] mt-1 ${msg.side === 'right' ? 'text-gray-800/70' : 'text-muted'}`}>
                             {msg.time}
                           </p>
                         </div>
@@ -236,7 +236,7 @@ export default function Hero() {
                       className="flex items-end gap-2"
                     >
                       <div className="text-lg">👩</div>
-                      <div className="bg-white/[0.07] rounded-2xl rounded-bl-md px-4 py-3">
+                      <div className="bg-bubble-in rounded-2xl rounded-bl-md px-4 py-3">
                         <div className="flex gap-1">
                           {[0, 1, 2].map((i) => (
                             <motion.div
@@ -253,12 +253,12 @@ export default function Hero() {
 
                   {/* Message Input */}
                   <div className="px-3 pb-4">
-                    <div className="flex items-center gap-2 bg-white/[0.05] rounded-full px-4 py-2.5 border border-white/5">
-                      <Smile className="w-5 h-5 text-gray-500 flex-shrink-0" />
-                      <span className="text-sm text-gray-500 flex-1">Type a message...</span>
-                      <Image className="w-5 h-5 text-gray-500 flex-shrink-0" />
-                      <div className="w-8 h-8 rounded-full bg-gradient-to-r from-primary-500 to-accent-500 flex items-center justify-center flex-shrink-0">
-                        <ArrowRight className="w-4 h-4 text-white" />
+                    <div className="flex items-center gap-2 bg-hover rounded-full px-4 py-2.5 border border-subtle">
+                      <Smile className="w-5 h-5 text-muted flex-shrink-0" />
+                      <span className="text-sm text-muted flex-1">Type a message...</span>
+                      <Image className="w-5 h-5 text-muted flex-shrink-0" />
+                      <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#5eead4] via-[#a78bfa] to-[#fbbf9a] flex items-center justify-center flex-shrink-0 shadow-sm">
+                        <ArrowRight className="w-4 h-4 text-gray-900" />
                       </div>
                     </div>
                   </div>
@@ -270,7 +270,7 @@ export default function Hero() {
       </div>
 
       {/* Bottom gradient fade */}
-      <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-[#06060f] to-transparent" />
+      <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-[var(--bg-app)] to-transparent" />
     </section>
   );
 }

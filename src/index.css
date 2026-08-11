@@ -2,141 +2,443 @@
 
 @theme {
   --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
-  --color-primary-50: #eef2ff;
+
+  /* ── Mint / teal primary (soft, funky-fresh) ── */
+  --color-mint-50:  #ecfdf5;
+  --color-mint-100: #d1fae5;
+  --color-mint-200: #a7f3d0;
+  --color-mint-300: #6ee7b7;
+  --color-mint-400: #34d399;
+  --color-mint-500: #10b981;
+  --color-mint: #5eead4;
+
+  /* ── Peach / coral accent (warm & funky) ── */
+  --color-peach: #fbbf9a;
+  --color-peach-400: #fca878;
+  --color-peach-500: #fb923c;
+  --color-coral: #f8a4a4;
+
+  /* ── Lavender / lilac tertiary ── */
+  --color-lilac: #c4b5fd;
+  --color-lilac-400: #a78bfa;
+
+  /* Legacy primary/accent tokens */
+  --color-primary-50:  #eef2ff;
   --color-primary-100: #e0e7ff;
   --color-primary-200: #c7d2fe;
   --color-primary-300: #a5b4fc;
-  --color-primary-400: #818cf8;
-  --color-primary-500: #6366f1;
-  --color-primary-600: #4f46e5;
-  --color-primary-700: #4338ca;
-  --color-primary-800: #3730a3;
-  --color-primary-900: #312e81;
-  --color-accent-400: #f472b6;
-  --color-accent-500: #ec4899;
-  --color-accent-600: #db2777;
+  --color-primary-400: #c4b5fd;
+  --color-primary-500: #5eead4;
+  --color-primary-600: #34d399;
+  --color-primary-700: #10b981;
+  --color-primary-800: #059669;
+  --color-primary-900: #047857;
+  --color-accent-400: #fbbf9a;
+  --color-accent-500: #fb923c;
+  --color-accent-600: #f97316;
+
+  --radius-xl: 1rem;
+  --radius-2xl: 1.25rem;
 }
 
-* {
-  scroll-behavior: smooth;
+/* ══════════════════════════════════════════════════════════════════════
+   THEME TOKENS
+   Default = DARK (no class needed). When `<html>` has class `.light`,
+   the light-theme block below overrides the variables.
+   ══════════════════════════════════════════════════════════════════════ */
+:root {
+  /* Surfaces */
+  --bg-app:       #0b0a0d;
+  --bg-surface:   #121117;
+  --bg-elevated:  #18171f;
+  --bg-card:      #1f1d27;
+  --bg-soft:      #16151c;
+  --bg-hover:     rgba(255, 255, 255, 0.05);
+  --bg-active:    rgba(255, 255, 255, 0.08);
+  --bg-input:     rgba(255, 255, 255, 0.03);
+  --bg-bubble-in: rgba(255, 255, 255, 0.06);
+  --bg-bubble-in-border: rgba(255, 255, 255, 0.04);
+  --bg-bubble-self: linear-gradient(135deg, rgba(94,234,212,0.9), rgba(167,139,250,0.75), rgba(251,191,154,0.8));
+  --bg-bubble-self-text: #1a1520;
+  --bg-notification: #1e1c26;
+  --bg-online-ring: #121117;
+  --bg-inset:     #0d0c12;       /* phone bezel / deep inset */
+  --bg-footer:    #07060a;       /* very deep footer */
+  --bg-scrim:     rgba(0, 0, 0, 0.55);
+  --bg-bezel:     #000;
+  --bg-divider-soft: rgba(255,255,255,0.08);
+
+  /* Borders */
+  --border-subtle: rgba(255, 255, 255, 0.04);
+  --border-soft:   rgba(255, 255, 255, 0.06);
+  --border-default: rgba(255, 255, 255, 0.08);
+  --border-hover:   rgba(255, 255, 255, 0.15);
+
+  /* Text */
+  --text-0:       #f5f3ef;
+  --text-1:       #c9c6d1;
+  --text-2:       #8f8b9a;
+  --text-3:       #636070;
+  --text-on-primary: #1a1520;
+  --text-on-primary-inv: #ffffff;
+
+  /* States */
+  --success: #10b981;
+  --danger: #f87171;
+  --warning: #fbbf24;
+
+  /* Own-message bubble text colors */
+  --bubble-self-subtext: rgba(26, 21, 32, 0.7);
+  --bubble-self-icon: rgba(26, 21, 32, 0.85);
+  --bubble-self-media-bg: rgba(26, 21, 32, 0.15);
+  --bubble-self-media-bg-hover: rgba(26, 21, 32, 0.25);
+
+  /* Non-own (incoming) media icon bg inside chat bubbles */
+  --bubble-in-media-bg: rgba(255,255,255,0.10);
+  --bubble-in-media-bg-hover: rgba(255,255,255,0.18);
+  --bubble-in-media-icon: #fff;
+  --bubble-in-file-bg: rgba(0,0,0,0.20);
+  --bubble-in-file-icon: #fff;
+
+  /* Shadow */
+  --shadow-lg: 0 20px 40px -10px rgba(0,0,0,0.5);
 }
 
+html.light {
+  /* Surfaces */
+  --bg-app:       #f7f6f3;
+  --bg-surface:   #ffffff;
+  --bg-elevated:  #fafaf7;
+  --bg-card:      #f2f1ec;
+  --bg-soft:      #eceae4;
+  --bg-hover:     rgba(15, 12, 25, 0.05);
+  --bg-active:    rgba(15, 12, 25, 0.08);
+  --bg-input:     rgba(15, 12, 25, 0.04);
+  --bg-bubble-in: #ffffff;
+  --bg-bubble-in-border: rgba(15, 12, 25, 0.08);
+  --bg-bubble-self: linear-gradient(135deg, #5eead4, #a78bfa, #fbbf9a);
+  --bg-bubble-self-text: #1a1520;
+  --bg-notification: #ffffff;
+  --bg-online-ring: #ffffff;
+  --bg-inset:     #e9e6df;       /* phone bezel in light = warm grey */
+  --bg-footer:    #f0eee8;       /* footer light */
+  --bg-scrim:     rgba(0, 0, 0, 0.35);
+  --bg-bezel:     #1a1520;       /* phone notch stays dark */
+  --bg-divider-soft: rgba(15,12,25,0.08);
+
+  /* Borders */
+  --border-subtle: rgba(15, 12, 25, 0.05);
+  --border-soft:   rgba(15, 12, 25, 0.08);
+  --border-default: rgba(15, 12, 25, 0.12);
+  --border-hover:   rgba(15, 12, 25, 0.2);
+
+  /* Text */
+  --text-0:       #1a1520;
+  --text-1:       #3a3548;
+  --text-2:       #6b6578;
+  --text-3:       #9a95a8;
+  --text-on-primary: #1a1520;
+  --text-on-primary-inv: #ffffff;
+
+  /* Own-message bubble subtexts */
+  --bubble-self-subtext: rgba(26, 21, 32, 0.7);
+  --bubble-self-icon: rgba(26, 21, 32, 0.85);
+  --bubble-self-media-bg: rgba(26, 21, 32, 0.12);
+  --bubble-self-media-bg-hover: rgba(26, 21, 32, 0.22);
+
+  /* Non-own (incoming) media icon bg inside chat bubbles (light mode) */
+  --bubble-in-media-bg: rgba(15,12,25,0.08);
+  --bubble-in-media-bg-hover: rgba(15,12,25,0.14);
+  --bubble-in-media-icon: #1a1520;
+  --bubble-in-file-bg: rgba(15,12,25,0.04);
+  --bubble-in-file-icon: #1a1520;
+
+  /* Shadow */
+  --shadow-lg: 0 20px 40px -15px rgba(15,12,25,0.12);
+}
+
+/* ── Semantic utility classes ───────────────────────────────────────── */
+.bg-app            { background-color: var(--bg-app); }
+.bg-surface        { background-color: var(--bg-surface); }
+.bg-elevated       { background-color: var(--bg-elevated); }
+.bg-card           { background-color: var(--bg-card); }
+.bg-soft           { background-color: var(--bg-soft); }
+.bg-hover          { background-color: var(--bg-hover); }
+.bg-active         { background-color: var(--bg-active); }
+.bg-input          { background-color: var(--bg-input); }
+.bg-bubble-in      { background-color: var(--bg-bubble-in); }
+.bg-bubble-self    { background: var(--bg-bubble-self); }
+.bg-notification   { background-color: var(--bg-notification); }
+.text-primary      { color: var(--text-0); }
+.text-secondary    { color: var(--text-1); }
+.text-muted        { color: var(--text-2); }
+.text-disabled     { color: var(--text-3); }
+.text-on-primary   { color: var(--text-on-primary); }
+.border-subtle     { border-color: var(--border-subtle); }
+.border-soft       { border-color: var(--border-soft); }
+.border-default    { border-color: var(--border-default); }
+.border-hover      { border-color: var(--border-hover); }
+
+/* More semantic classes */
+.bg-inset    { background-color: var(--bg-inset); }
+.bg-footer   { background-color: var(--bg-footer); }
+.bg-scrim    { background-color: var(--bg-scrim); }
+.bg-bezel    { background-color: var(--bg-bezel); }
+.bg-divider  { background-color: var(--bg-divider-soft); }
+.border-divider { border-color: var(--bg-divider-soft); }
+.pill-active {
+  background-color: var(--text-0);
+  color: var(--bg-surface);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+}
+.bubble-in-media        { background-color: var(--bubble-in-media-bg); transition: background-color .2s; }
+.bubble-in-media:hover  { background-color: var(--bubble-in-media-bg-hover); }
+.bubble-in-file         { background-color: var(--bubble-in-file-bg); transition: background-color .2s; }
+.bubble-in-file:hover   { background-color: var(--bubble-in-media-bg-hover); }
+.bubble-self-media      { background-color: var(--bubble-self-media-bg); transition: background-color .2s; }
+.bubble-self-media:hover{ background-color: var(--bubble-self-media-bg-hover); }
+.icon-in                { color: var(--bubble-in-media-icon); }
+.icon-self              { color: var(--bubble-self-icon); }
+
+/* Apply default page colors to body */
+html, body, #root { height: 100%; }
 body {
   font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
+  background: var(--bg-app);
+  color: var(--text-0);
+  transition: background-color 0.35s ease, color 0.35s ease;
 }
 
-/* Custom scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-}
-::-webkit-scrollbar-track {
-  background: #0f0f1a;
-}
+/* Mirror local camera preview like a selfie */
+video.mirror { transform: scaleX(-1); }
+
+/* Remove default mobile tap highlight on buttons */
+button { -webkit-tap-highlight-color: transparent; }
+
+/* ── Custom scrollbar ── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, #6366f1, #ec4899);
-  border-radius: 3px;
+  background: linear-gradient(180deg, rgba(94,234,212,0.35), rgba(251,191,154,0.35));
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, rgba(94,234,212,0.6), rgba(251,191,154,0.6));
 }
 
-/* Glassmorphism utility */
+/* ── Glass morphism ── */
 .glass {
-  background: rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--bg-surface) 75%, transparent);
+  backdrop-filter: blur(24px) saturate(140%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  border: 1px solid var(--border-soft);
 }
 
-.glass-light {
-  background: rgba(255, 255, 255, 0.7);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-}
-
-/* Gradient text */
+/* ── Gradient text (same in both themes) ── */
 .gradient-text {
-  background: linear-gradient(135deg, #6366f1 0%, #ec4899 50%, #f59e0b 100%);
+  background: linear-gradient(135deg, #10b981 0%, #a78bfa 45%, #fb923c 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.gradient-text-warm {
+  background: linear-gradient(135deg, #fb923c 0%, #f8a4a4 50%, #a78bfa 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
 
-.gradient-text-subtle {
-  background: linear-gradient(135deg, #818cf8 0%, #c084fc 50%, #f472b6 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+/* Funky signature gradient (used on buttons, logo, send btn) */
+.gradient-funky {
+  background: linear-gradient(135deg, #5eead4, #a78bfa, #fbbf9a);
+  color: #1a1520;
 }
+.gradient-funky:hover { filter: brightness(1.05); }
 
-/* Ambient floating animation */
-@keyframes float {
-  0%, 100% { transform: translateY(0) rotate(0deg); }
-  33% { transform: translateY(-12px) rotate(1deg); }
-  66% { transform: translateY(6px) rotate(-1deg); }
-}
+/* ── Animations ── */
+@keyframes float { 0%,100%{transform:translateY(0) rotate(0)} 33%{transform:translateY(-12px) rotate(1deg)} 66%{transform:translateY(6px) rotate(-1deg)} }
+@keyframes float-delayed { 0%,100%{transform:translateY(0) rotate(0)} 33%{transform:translateY(8px) rotate(-1deg)} 66%{transform:translateY(-10px) rotate(1deg)} }
+@keyframes pulse-glow { 0%,100%{opacity:.4;transform:scale(1)} 50%{opacity:.8;transform:scale(1.05)} }
+@keyframes shimmer { 0%{background-position:-200% 0} 100%{background-position:200% 0} }
+@keyframes slide-up { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+@keyframes pop-in { 0%{opacity:0;transform:scale(.92)} 100%{opacity:1;transform:scale(1)} }
+@keyframes gradient-shift { 0%,100%{background-position:0% 50%} 50%{background-position:100% 50%} }
+@keyframes pulse-ring { 0%{transform:scale(1);opacity:.7} 100%{transform:scale(2.2);opacity:0} }
 
-@keyframes float-delayed {
-  0%, 100% { transform: translateY(0) rotate(0deg); }
-  33% { transform: translateY(8px) rotate(-1deg); }
-  66% { transform: translateY(-10px) rotate(1deg); }
-}
-
-@keyframes pulse-glow {
-  0%, 100% { opacity: 0.4; transform: scale(1); }
-  50% { opacity: 0.8; transform: scale(1.05); }
-}
-
-@keyframes shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
-}
-
-.animate-float {
-  animation: float 6s ease-in-out infinite;
-}
-
-.animate-float-delayed {
-  animation: float-delayed 7s ease-in-out infinite;
-}
-
-.animate-pulse-glow {
-  animation: pulse-glow 3s ease-in-out infinite;
-}
-
+.animate-float { animation: float 6s ease-in-out infinite; }
+.animate-float-delayed { animation: float-delayed 7s ease-in-out infinite; }
+.animate-pulse-glow { animation: pulse-glow 3s ease-in-out infinite; }
+.animate-slide-up { animation: slide-up 0.35s cubic-bezier(0.22,1,0.36,1) both; }
+.animate-pop-in { animation: pop-in 0.25s cubic-bezier(0.22,1,0.36,1) both; }
 .animate-shimmer {
-  background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.1) 50%, transparent 100%);
+  background: linear-gradient(90deg, transparent 0%, rgba(128,128,128,0.1) 50%, transparent 100%);
   background-size: 200% 100%;
   animation: shimmer 3s ease-in-out infinite;
 }
+.gradient-animate { background-size: 200% 200%; animation: gradient-shift 6s ease infinite; }
 
-/* Chat bubble animations */
-@keyframes message-in-left {
-  from { opacity: 0; transform: translateX(-20px) scale(0.9); }
-  to { opacity: 1; transform: translateX(0) scale(1); }
+/* ── Chat bubbles ── */
+@keyframes message-in-left { from{opacity:0;transform:translateX(-12px) scale(.97)} to{opacity:1;transform:translateX(0) scale(1)} }
+@keyframes message-in-right { from{opacity:0;transform:translateX(12px) scale(.97)} to{opacity:1;transform:translateX(0) scale(1)} }
+.message-left { animation: message-in-left 0.35s cubic-bezier(0.22,1,0.36,1) forwards; }
+.message-right { animation: message-in-right 0.35s cubic-bezier(0.22,1,0.36,1) forwards; }
+
+/* ── Grain ── */
+.grain { position: relative; }
+.grain::after {
+  content: ''; position: absolute; inset: 0; opacity: 0.025; pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-@keyframes message-in-right {
-  from { opacity: 0; transform: translateX(20px) scale(0.9); }
-  to { opacity: 1; transform: translateX(0) scale(1); }
+/* ── Online dot ── */
+.online-dot { position: relative; }
+.online-dot::after {
+  content: ''; position: absolute; inset: 0; border-radius: 50%;
+  background: #10b981; animation: pulse-ring 2s cubic-bezier(.4,0,.6,1) infinite;
 }
 
-.message-left {
-  animation: message-in-left 0.5s ease-out forwards;
+::selection { background: rgba(94, 234, 212, 0.3); color: inherit; }
+
+button:focus-visible, input:focus-visible, textarea:focus-visible {
+  outline: 2px solid rgba(94, 234, 212, 0.5);
+  outline-offset: 2px;
 }
 
-.message-right {
-  animation: message-in-right 0.5s ease-out forwards;
+/* ── Light-mode overrides for "shadow" colors that are baked into the design ── */
+html.light .shadow-\[\#5eead4\]\/20,
+html.light .shadow-\[\#5eead4\]\/25,
+html.light .shadow-\[\#5eead4\]\/30,
+html.light .shadow-\[\#a78bfa\]\/20,
+html.light .shadow-\[\#a78bfa\]\/25,
+html.light .shadow-\[\#a78bfa\]\/30 { box-shadow: 0 8px 24px -4px rgba(94,234,212,0.25); }
+
+/* Light mode: invert the red recording banner contrast to stay readable */
+html.light .bg-red-500\/10 { background-color: rgba(248,113,113,0.1); }
+html.light .border-red-500\/30 { border-color: rgba(248,113,113,0.3); }
+html.light .text-red-400 { color: #dc2626; }
+html.light .text-red-500 { color: #dc2626; }
+html.light .bg-red-500 { background-color: #ef4444; }
+html.light .bg-emerald-400 { background-color: #10b981; }
+
+/* Light mode: kbd style */
+html.light kbd {
+  background: rgba(15,12,25,0.05) !important;
+  border-color: rgba(15,12,25,0.1) !important;
+  color: var(--text-1);
 }
 
-/* Noise texture overlay */
-.noise-overlay::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  opacity: 0.03;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
-  pointer-events: none;
-  z-index: 0;
+/* Theme-aware grid pattern (for Hero section) */
+.dark-pattern {
+  background-image:
+    linear-gradient(rgba(255,255,255,0.55) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.55) 1px, transparent 1px);
+}
+html.light .dark-pattern {
+  background-image:
+    linear-gradient(rgba(15,12,25,0.55) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(15,12,25,0.55) 1px, transparent 1px);
+}
+
+/* Light mode: soften the mint/lavender/peach background orbs so they don't overpower the cream bg */
+html.light .animate-pulse-glow,
+html.light [class*="bg-[#5eead4]/10"],
+html.light [class*="bg-[#fbbf9a]/8"],
+html.light [class*="bg-[#a78bfa]/4"],
+html.light [class*="bg-[#5eead4]/5"] {
+  opacity: 0.6;
+}
+
+/* Text color when placed ON the funky gradient — same dark tone in both themes */
+.text-on-funky { color: #1a1520; }
+.text-bubble-self-sub { color: var(--bubble-self-subtext); }
+.fill-on-funky { fill: #1a1520; }
+.stroke-on-funky { stroke: #1a1520; }
+
+/* ── Light-mode overrides for hardcoded Tailwind color classes ── */
+/* Placeholders */
+html.light .placeholder-gray-500::placeholder { color: rgba(26,21,32,0.4); }
+
+/* Gray text that was picked for dark bg → make darker on light bg */
+html.light .text-gray-400 { color: rgba(26,21,32,0.5); }
+html.light .text-gray-500 { color: rgba(26,21,32,0.4); }
+html.light .text-gray-600 { color: rgba(26,21,32,0.6); }
+
+/* Gray backgrounds */
+html.light .bg-gray-500 { background-color: #b5b1bd; }
+html.light .bg-gray-400 { background-color: #c7c3cf; }
+
+/* Borders that assume dark bg */
+html.light .border-white\/5,
+html.light .border-white\/10,
+html.light .border-white\/15,
+html.light .border-white\/20 { border-color: rgba(15,12,25,0.08); }
+
+/* Hover states using white/5 white/10 overlays → invert for light */
+html.light .bg-white\/5 { background-color: rgba(15,12,25,0.05); }
+html.light .bg-white\/10 { background-color: rgba(15,12,25,0.08); }
+html.light .hover\:bg-white\/5:hover { background-color: rgba(15,12,25,0.06); }
+
+/* Gradient cards from-white/[x] */
+html.light .from-white\/\[0\.04\] { --tw-gradient-from: rgba(15,12,25,0.04); --tw-gradient-to: rgba(15,12,25,0.01); --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to); }
+html.light .to-white\/\[0\.01\]   { --tw-gradient-to:   rgba(15,12,25,0.01); }
+html.light .to-white\/\[0\.02\]   { --tw-gradient-to:   rgba(15,12,25,0.02); }
+html.light .from-white\/\[0\.06\] { --tw-gradient-from: rgba(15,12,25,0.06); --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to, rgba(15,12,25,0.02)); }
+
+/* Zap icons inside funky-gradient logo boxes: swap fill=white to dark fill */
+html.light [data-zap] svg,
+html.light [data-zap] { fill: #1a1520 !important; color: #1a1520 !important; }
+
+/* Mint links: slightly darker in light mode for contrast */
+html.light .text-\[\#5eead4\] { color: #0d9488; }
+html.light .hover\:text-\[\#a7f3d0\]:hover { color: #14b8a6; }
+
+/* Light mode green dots + emerald */
+html.light .bg-green-400,
+html.light .bg-emerald-400 { background-color: #10b981; }
+html.light .text-green-300,
+html.light .text-green-400,
+html.light .text-green-500 { color: #059669; }
+html.light .bg-green-500 { background-color: #10b981; }
+html.light .border-green-500\/20 { border-color: rgba(16,185,129,0.3); }
+
+/* Cyan badges (FAQ) */
+html.light .text-cyan-300,
+html.light .text-cyan-400 { color: #0891b2; }
+html.light .border-cyan-500\/20 { border-color: rgba(8,145,178,0.25); }
+
+/* Amber badges (Testimonials) */
+html.light .text-amber-300,
+html.light .text-amber-400 { color: #d97706; }
+html.light .border-amber-500\/20 { border-color: rgba(217,119,6,0.25); }
+
+/* Blue/violet floating icon accents */
+html.light .text-blue-400  { color: #2563eb; }
+html.light .text-violet-400 { color: #7c3aed; }
+
+/* ── Ensure any text placed on the funky gradient is readable in light mode too ── */
+.gradient-funky [class*="text-gray-900"],
+.gradient-funky [class*="text-gray-800"],
+.bg-gradient-to-br[class*="from-[#5eead4]"] [class*="text-gray-900"],
+.bg-gradient-to-br[class*="from-[#5eead4]"] [class*="text-gray-800"],
+.bg-gradient-to-r[class*="from-[#5eead4]"] [class*="text-gray-900"],
+.bg-gradient-to-r[class*="from-[#5eead4]"] [class*="text-gray-800"] { color: #1a1520 !important; }
+
+/* Gradient-button text/arrow in light mode */
+html.light .gradient-funky .text-gray-900,
+html.light .gradient-funky .text-gray-800 { color: #1a1520 !important; }
+
+/* Typing dots / battery border / offline dot — should look good on any theme */
+html.light .bg-gray-400 { background-color: #b5b1bd !important; }
+html.light .border-gray-400 { border-color: #9a95a8 !important; }
+html.light .text-gray-800\/70 { color: rgba(26,21,32,0.65) !important; }
+
+/* Soften the "shadow-black/5" on auth cards in light mode — use a warm dark shadow */
+html.light .shadow-black\/5 { --tw-shadow-color: rgba(15,12,25,0.08); }
+
+/* Smooth theme transition on major surfaces */
+.bg-app, .bg-surface, .bg-elevated, .bg-card, .bg-soft, .bg-input, .bg-bubble-in {
+  transition: background-color 0.3s ease, border-color 0.3s ease;
 }

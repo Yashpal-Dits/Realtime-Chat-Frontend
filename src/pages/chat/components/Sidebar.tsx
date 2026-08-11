@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { motion } from 'framer-motion';
+import { useState, useMemo, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   Search,
   Plus,
@@ -10,11 +10,14 @@ import {
   LogOut,
   User,
   UserPlus,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { useAuthStore } from '../../../store/authStore';
 import { useChatStore } from '../../../store/chatStore';
-import { formatDistanceToNow } from 'date-fns';
+import { useThemeStore } from '../../../store/themeStore';
 import type { Conversation } from '../../../types';
+import { api } from '../../../lib/api';
 
 interface SidebarProps {
   onNewChat: () => void;
@@ -30,209 +33,243 @@ export default function Sidebar({
   onFriends,
 }: SidebarProps) {
   const { user, logout } = useAuthStore();
+  const { theme, toggle: toggleTheme } = useThemeStore();
   const {
     conversations,
     currentConversation,
     setCurrentConversation,
+    updateConversation,
     presenceMap,
     typingUsers,
+    fetchPresenceForIds,
   } = useChatStore();
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState<'chats' | 'groups'>('chats');
 
-  const filteredConversations = conversations.filter((conv) => {
-    const name = getConversationName(conv);
-    return name.toLowerCase().includes(searchQuery.toLowerCase());
-  });
+  useEffect(() => {
+    const missingPeerIds: string[] = [];
+    conversations.forEach((c) => {
+      if (c.type === 'DIRECT' && !c.members) {
+        api.getConversation(c.id).then((detail) => {
+          updateConversation(detail);
+          const peer = detail.members?.find((m) => m.user.id !== user?.id);
+          if (peer) fetchPresenceForIds([peer.user.id]);
+        }).catch(() => {});
+      } else if (c.type === 'DIRECT') {
+        const other = c.members?.find((m) => m.user.id !== user?.id);
+        if (other && !presenceMap[other.user.id]) {
+          missingPeerIds.push(other.user.id);
+        }
+      }
+    });
+    if (missingPeerIds.length) fetchPresenceForIds(missingPeerIds);
+  }, [conversations.length]);
 
-  const directChats = filteredConversations.filter((c) => c.type === 'direct');
-  const groupChats = filteredConversations.filter((c) => c.type === 'group');
+  const filteredConversations = useMemo(
+    () =>
+      conversations.filter((conv) => {
+        const name = getConversationName(conv);
+        return name.toLowerCase().includes(searchQuery.toLowerCase());
+      }),
+    [conversations, searchQuery, user?.id],
+  );
+
+  const directChats = filteredConversations.filter((c) => c.type === 'DIRECT');
+  const groupChats = filteredConversations.filter((c) => c.type === 'GROUP');
 
   function getConversationName(conv: Conversation): string {
     if (conv.name) return conv.name;
-    const otherMember = conv.members.find((m) => m.userId !== user?.id);
-    return otherMember?.user?.displayName || 'Unknown';
+    const otherMember = conv.members?.find((m) => m.user.id !== user?.id);
+    if (otherMember) return otherMember.user.displayName;
+    return 'Chat';
   }
 
   function getConversationAvatar(conv: Conversation): string {
     if (conv.avatarUrl) return conv.avatarUrl;
-    if (conv.type === 'group') return '👥';
-    const otherMember = conv.members.find((m) => m.userId !== user?.id);
+    if (conv.type === 'GROUP') return '👥';
+    const otherMember = conv.members?.find((m) => m.user.id !== user?.id);
     return otherMember?.user?.avatarUrl || '';
   }
 
   function getOtherUserId(conv: Conversation): string | undefined {
-    if (conv.type !== 'direct') return undefined;
-    return conv.members.find((m) => m.userId !== user?.id)?.userId;
+    if (conv.type !== 'DIRECT') return undefined;
+    return conv.members?.find((m) => m.user.id !== user?.id)?.user.id;
   }
 
   function isOnline(conv: Conversation): boolean {
-    const otherUserId = getOtherUserId(conv);
-    if (!otherUserId) return false;
-    return presenceMap[otherUserId]?.status === 'online';
+    const other = getOtherUserId(conv);
+    if (!other) return false;
+    return presenceMap[other]?.status === 'online';
   }
 
   function getTypingText(conv: Conversation): string | null {
     const typing = typingUsers[conv.id];
-    if (!typing?.length) return null;
-    if (typing.length === 1) {
-      const member = conv.members.find((m) => m.userId === typing[0]);
+    const otherTyping = typing?.filter((id) => id !== user?.id);
+    if (!otherTyping?.length) return null;
+    if (otherTyping.length === 1) {
+      const member = conv.members?.find((m) => m.user.id === otherTyping[0]);
       return `${member?.user?.displayName || 'Someone'} is typing...`;
     }
-    return `${typing.length} people are typing...`;
+    return `${otherTyping.length} people are typing...`;
   }
 
-  const handleSelectConversation = (conv: Conversation) => {
-    setCurrentConversation(conv);
-    onSelectConversation();
-  };
+  function getLastMessagePreview(conv: Conversation): string {
+    if (!conv.lastMessage) return 'No messages yet';
+    const prefix = conv.lastMessage.senderId === user?.id ? 'You: ' : '';
+    if (conv.type === 'GROUP' && conv.lastMessage.senderId !== user?.id && conv.members) {
+      const sender = conv.members.find((m) => m.user.id === conv.lastMessage?.senderId);
+      const name = sender?.user?.displayName?.split(' ')[0];
+      if (name) return `${name}: ${conv.lastMessage.preview}`;
+    }
+    return `${prefix}${conv.lastMessage.preview}`;
+  }
 
   return (
-    <div className="h-full bg-[#0a0a18] border-r border-white/[0.06] flex flex-col">
+    <div className="h-full bg-surface border-r border-subtle flex flex-col grain">
       {/* Header */}
-      <div className="p-4 border-b border-white/[0.06]">
+      <div className="p-4 pb-3">
         <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary-500 to-accent-500 flex items-center justify-center">
-              <Zap className="w-4 h-4 text-white" fill="white" />
+          <div className="flex items-center gap-2.5">
+            <div className="relative w-9 h-9 rounded-xl gradient-funky flex items-center justify-center shadow-lg shadow-[#a78bfa]/20">
+              <Zap className="w-[18px] h-[18px] text-on-funky" fill="currentColor" />
             </div>
-            <span className="text-lg font-bold text-white">Pulse</span>
+            <span className="text-lg font-bold tracking-tight text-primary">
+              Pulse<span className="text-[#5eead4]">.</span>
+            </span>
           </div>
-          <div className="flex items-center gap-1">
-            <button
-              onClick={onFriends}
-              className="p-2 rounded-lg hover:bg-white/[0.05] text-gray-400 hover:text-white transition-colors"
-              aria-label="People"
-              title="People"
-            >
-              <UserPlus className="w-5 h-5" />
-            </button>
-            <button
-              onClick={onNewChat}
-              className="p-2 rounded-lg hover:bg-white/[0.05] text-gray-400 hover:text-white transition-colors"
-              aria-label="New chat"
-              title="New chat"
-            >
-              <Plus className="w-5 h-5" />
-            </button>
-            <button
-              onClick={onProfile}
-              className="p-2 rounded-lg hover:bg-white/[0.05] text-gray-400 hover:text-white transition-colors"
-              aria-label="Settings"
-              title="Settings"
-            >
-              <Settings className="w-5 h-5" />
-            </button>
+          <div className="flex items-center gap-0.5">
+            <IconBtn onClick={onFriends} title="People">
+              <UserPlus className="w-[18px] h-[18px]" />
+            </IconBtn>
+            <IconBtn onClick={onNewChat} title="New chat">
+              <Plus className="w-[18px] h-[18px]" />
+            </IconBtn>
+            <IconBtn onClick={onProfile} title="Settings">
+              <Settings className="w-[18px] h-[18px]" />
+            </IconBtn>
+            <IconBtn onClick={toggleTheme} title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}>
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key={theme}
+                  initial={{ rotate: -90, opacity: 0, scale: 0.6 }}
+                  animate={{ rotate: 0, opacity: 1, scale: 1 }}
+                  exit={{ rotate: 90, opacity: 0, scale: 0.6 }}
+                  transition={{ duration: 0.2 }}
+                  className="flex"
+                >
+                  {theme === 'dark'
+                    ? <Sun className="w-[18px] h-[18px]" />
+                    : <Moon className="w-[18px] h-[18px]" />}
+                </motion.span>
+              </AnimatePresence>
+            </IconBtn>
           </div>
         </div>
 
         {/* Search */}
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search conversations..."
-            className="w-full pl-10 pr-4 py-2.5 bg-white/[0.03] border border-white/[0.06] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-primary-500/50 text-sm"
+            className="w-full pl-10 pr-4 py-2.5 bg-input border border-soft/80 rounded-xl text-primary placeholder:text-muted focus:outline-none focus:border-[#5eead4]/30 focus:bg-hover text-sm transition-all"
           />
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="flex px-4 pt-4 gap-2">
-        <button
-          onClick={() => setActiveTab('chats')}
-          className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-medium transition-colors ${
-            activeTab === 'chats'
-              ? 'bg-primary-500/20 text-primary-400'
-              : 'text-gray-400 hover:text-white hover:bg-white/[0.03]'
-          }`}
-        >
+      <div className="flex px-4 pb-3 gap-1.5">
+        <TabBtn active={activeTab === 'chats'} onClick={() => setActiveTab('chats')}>
           <MessageCircle className="w-4 h-4" />
           Chats
-        </button>
-        <button
-          onClick={() => setActiveTab('groups')}
-          className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-medium transition-colors ${
-            activeTab === 'groups'
-              ? 'bg-primary-500/20 text-primary-400'
-              : 'text-gray-400 hover:text-white hover:bg-white/[0.03]'
-          }`}
-        >
+        </TabBtn>
+        <TabBtn active={activeTab === 'groups'} onClick={() => setActiveTab('groups')}>
           <Users className="w-4 h-4" />
           Groups
-        </button>
+        </TabBtn>
       </div>
 
-      {/* Conversation List */}
-      <div className="flex-1 overflow-y-auto p-2">
+      {/* Conversations list */}
+      <div className="flex-1 overflow-y-auto px-2 pb-2 space-y-0.5">
         {(activeTab === 'chats' ? directChats : groupChats).map((conv) => {
           const isActive = currentConversation?.id === conv.id;
           const typing = getTypingText(conv);
           const avatar = getConversationAvatar(conv);
           const online = isOnline(conv);
+          const initials = getConversationName(conv).charAt(0).toUpperCase();
 
           return (
             <motion.button
               key={conv.id}
-              whileHover={{ scale: 1.01 }}
-              whileTap={{ scale: 0.99 }}
-              onClick={() => handleSelectConversation(conv)}
-              className={`w-full flex items-center gap-3 p-3 rounded-xl transition-all ${
+              whileHover={{ x: 2 }}
+              whileTap={{ scale: 0.98 }}
+              onClick={() => {
+                setCurrentConversation(conv);
+                onSelectConversation();
+              }}
+              className={`w-full flex items-center gap-3 p-2.5 rounded-xl transition-all text-left relative ${
                 isActive
-                  ? 'bg-primary-500/20 border border-primary-500/30'
-                  : 'hover:bg-white/[0.03] border border-transparent'
+                  ? 'bg-gradient-to-r from-[#5eead4]/10 via-[#a78bfa]/5 to-[#fbbf9a]/10 border border-[#5eead4]/15 shadow-sm'
+                  : 'hover:bg-input border border-transparent'
               }`}
             >
-              {/* Avatar */}
+              {isActive && (
+                <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 rounded-r-full bg-gradient-to-b from-[#5eead4] via-[#a78bfa] to-[#fbbf9a]" />
+              )}
               <div className="relative flex-shrink-0">
-                {avatar.startsWith('http') ? (
-                  <img
-                    src={avatar}
-                    alt=""
-                    className="w-12 h-12 rounded-full object-cover"
-                  />
+                {avatar && avatar.startsWith('http') ? (
+                  <img src={avatar} alt="" className="w-12 h-12 rounded-full object-cover ring-1 ring-default" />
                 ) : (
-                  <div className="w-12 h-12 rounded-full bg-gradient-to-br from-primary-500/30 to-accent-500/30 flex items-center justify-center text-xl">
-                    {avatar ||
-                      getConversationName(conv).charAt(0).toUpperCase()}
+                  <div className={`w-12 h-12 rounded-full flex items-center justify-center text-lg font-medium ${
+                    isActive
+                      ? 'bg-gradient-to-br from-[#5eead4]/25 to-[#fbbf9a]/25 text-primary'
+                      : 'bg-card text-secondary'
+                  }`}>
+                    {avatar || initials}
                   </div>
                 )}
-                {conv.type === 'direct' && (
-                  <div
-                    className={`absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full border-2 border-[#0a0a18] ${
-                      online ? 'bg-green-500' : 'bg-gray-500'
+                {conv.type === 'DIRECT' && (
+                  <span
+                    className={`absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full border-[2.5px] border-surface ${
+                      online ? 'bg-emerald-400' : 'bg-gray-500'
                     }`}
                   />
                 )}
+                {conv.muted && (
+                  <div className="absolute -top-0.5 -right-0.5 w-[18px] h-[18px] rounded-full bg-surface flex items-center justify-center">
+                    <span className="text-[10px]">🔕</span>
+                  </div>
+                )}
               </div>
 
-              {/* Content */}
-              <div className="flex-1 min-w-0 text-left">
+              <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between mb-0.5">
-                  <span className="font-medium text-white truncate">
+                  <span className={`truncate ${isActive ? 'text-primary font-semibold' : 'text-secondary font-medium'}`}>
                     {getConversationName(conv)}
                   </span>
                   {conv.lastMessage && (
-                    <span className="text-xs text-gray-500 flex-shrink-0 ml-2">
-                      {formatDistanceToNow(new Date(conv.lastMessage.createdAt), {
-                        addSuffix: false,
-                      })}
+                    <span className={`text-[11px] flex-shrink-0 ml-2 ${
+                      conv.unreadCount > 0 ? 'text-[#5eead4] font-medium' : 'text-muted'
+                    }`}>
+                      {formatTime(conv.lastMessage.createdAt)}
                     </span>
                   )}
                 </div>
                 <div className="flex items-center gap-2">
-                  <p
-                    className={`text-sm truncate ${
-                      typing ? 'text-primary-400' : 'text-gray-400'
-                    }`}
-                  >
-                    {typing || conv.lastMessage?.content || 'No messages yet'}
+                  <p className={`text-sm truncate flex-1 ${
+                    typing
+                      ? 'text-[#5eead4] italic'
+                      : conv.unreadCount > 0
+                        ? 'text-secondary font-medium'
+                        : 'text-muted'
+                  }`}>
+                    {typing || getLastMessagePreview(conv)}
                   </p>
                   {conv.unreadCount > 0 && (
-                    <span className="flex-shrink-0 w-5 h-5 rounded-full bg-gradient-to-r from-primary-500 to-accent-500 text-white text-xs font-bold flex items-center justify-center">
-                      {conv.unreadCount > 9 ? '9+' : conv.unreadCount}
+                    <span className="flex-shrink-0 min-w-[20px] h-5 px-1.5 rounded-full gradient-funky text-on-funky text-[10px] font-bold flex items-center justify-center shadow-sm">
+                      {conv.unreadCount > 99 ? '99+' : conv.unreadCount}
                     </span>
                   )}
                 </div>
@@ -242,64 +279,110 @@ export default function Sidebar({
         })}
 
         {(activeTab === 'chats' ? directChats : groupChats).length === 0 && (
-          <div className="text-center py-12 text-gray-500">
-            <MessageCircle className="w-12 h-12 mx-auto mb-3 opacity-30" />
-            <p className="text-sm">
-              No {activeTab === 'chats' ? 'conversations' : 'groups'} yet
+          <div className="text-center py-14 px-4">
+            <div className="w-14 h-14 mx-auto mb-3 rounded-2xl bg-gradient-to-br from-[#5eead4]/10 to-[#fbbf9a]/10 flex items-center justify-center">
+              <MessageCircle className="w-6 h-6 text-muted" />
+            </div>
+            <p className="text-sm text-muted font-medium">No {activeTab === 'chats' ? 'conversations' : 'groups'} yet</p>
+            <p className="text-xs text-disabled mt-1">
+              {activeTab === 'chats' ? 'Start a chat with a friend' : 'Create a group to get started'}
             </p>
-            {activeTab === 'chats' ? (
-              <button
-                onClick={onFriends}
-                className="mt-3 text-primary-400 hover:text-primary-300 text-sm font-medium"
-              >
-                Find people to chat with
-              </button>
-            ) : (
-              <button
-                onClick={onNewChat}
-                className="mt-3 text-primary-400 hover:text-primary-300 text-sm font-medium"
-              >
-                Create a group
-              </button>
-            )}
+            <button
+              onClick={activeTab === 'chats' ? onFriends : onNewChat}
+              className="mt-4 text-sm font-medium text-[#5eead4] hover:text-[#a7f3d0] transition-colors"
+            >
+              {activeTab === 'chats' ? 'Find people →' : 'Create group →'}
+            </button>
           </div>
         )}
       </div>
 
-      {/* User Profile */}
-      <div className="p-3 border-t border-white/[0.06]">
-        <div className="flex items-center gap-3 p-2 rounded-xl hover:bg-white/[0.03] transition-colors">
-          <button
-            onClick={onProfile}
-            className="flex items-center gap-3 flex-1"
-          >
-            {user?.avatarUrl ? (
-              <img
-                src={user.avatarUrl}
-                alt=""
-                className="w-10 h-10 rounded-full object-cover"
-              />
-            ) : (
-              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary-500 to-accent-500 flex items-center justify-center">
-                <User className="w-5 h-5 text-white" />
-              </div>
-            )}
-            <div className="flex-1 text-left">
-              <p className="text-sm font-medium text-white truncate">
-                {user?.displayName}
-              </p>
-              <p className="text-xs text-gray-500">@{user?.username}</p>
+      {/* User footer */}
+      <div className="p-3 border-t border-subtle">
+        <div className="flex items-center gap-3 p-2 rounded-xl hover:bg-input transition-colors group">
+          <button onClick={onProfile} className="flex items-center gap-3 flex-1 min-w-0">
+            <div className="relative">
+              {user?.avatarUrl ? (
+                <img src={user.avatarUrl} alt="" className="w-10 h-10 rounded-full object-cover ring-2 ring-default" />
+              ) : (
+                <div className="w-10 h-10 rounded-full gradient-funky flex items-center justify-center">
+                  <User className="w-5 h-5 text-on-funky" />
+                </div>
+              )}
+              <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-400 border-[2.5px] border-surface" />
+            </div>
+            <div className="flex-1 text-left min-w-0">
+              <p className="text-sm font-medium text-primary truncate">{user?.displayName}</p>
+              <p className="text-xs text-muted truncate">@{user?.username}</p>
             </div>
           </button>
           <button
             onClick={() => logout()}
-            className="p-2 text-gray-400 hover:text-red-400 transition-colors"
-            aria-label="Logout"
+            className="p-2 text-muted hover:text-[#f8a4a4] hover:bg-[#f8a4a4]/5 rounded-lg transition-all"
+            title="Logout"
           >
-            <LogOut className="w-5 h-5" />
+            <LogOut className="w-[18px] h-[18px]" />
           </button>
         </div>
       </div>
     </div>
   );
+}
+
+// ─── Small reusable helpers ───
+function IconBtn({
+  onClick,
+  title,
+  children,
+}: {
+  onClick: () => void;
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      title={title}
+      className="p-2 rounded-lg text-muted hover:text-primary hover:bg-hover transition-colors"
+    >
+      {children}
+    </button>
+  );
+}
+
+function TabBtn({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-medium transition-all ${
+        active
+          ? 'bg-bubble-in text-primary shadow-sm'
+          : 'text-muted hover:text-secondary hover:bg-input/70'
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function formatTime(date: Date | string) {
+  const d = typeof date === 'string' ? new Date(date) : date;
+  const now = new Date();
+  const diff = now.getTime() - d.getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return 'now';
+  if (mins < 60) return `${mins}m`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h`;
+  const days = Math.floor(hrs / 24);
+  if (days < 7) return `${days}d`;
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }

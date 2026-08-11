@@ -1,54 +1,174 @@
 import type {
+  AuthResponse,
   AuthTokens,
   Conversation,
-  Friend,
   FriendRequest,
   LoginDto,
   Message,
   PaginatedResponse,
   RegisterDto,
+  UploadResult,
   User,
-  VerifyEmailDto,
+  AiGenerateResult,
+  AiTemplate,
 } from '../types';
 
 // @ts-ignore - Vite env
-const API_BASE = (import.meta.env?.VITE_API_URL as string) || 'http://localhost:4000';
+// In dev (npm run dev) we proxy /api through Vite to avoid CORS, so we can use
+// a relative URL. In production (or if explicitly set) use VITE_API_URL.
+const API_BASE = (import.meta.env?.VITE_API_URL as string) || '';
 const API_URL = `${API_BASE}/api/v1`;
+
+export class ApiError extends Error {
+  statusCode: number;
+  constructor(message: string, statusCode: number) {
+    super(message);
+    this.statusCode = statusCode;
+  }
+}
+
+type RefreshSubscriber = (token: string | null) => void;
 
 class ApiClient {
   private accessToken: string | null = null;
+  private refreshToken: string | null = null;
+  private isRefreshing = false;
+  private refreshSubscribers: RefreshSubscriber[] = [];
+  private onRefreshFailed?: () => void;
+
+  setTokens(access: string | null, refresh: string | null) {
+    this.accessToken = access;
+    this.refreshToken = refresh;
+  }
 
   setAccessToken(token: string | null) {
     this.accessToken = token;
   }
 
+  onRefreshFailure(cb: () => void) {
+    this.onRefreshFailed = cb;
+  }
+
+  private subscribeTokenRefresh(cb: RefreshSubscriber) {
+    this.refreshSubscribers.push(cb);
+  }
+
+  private onTokenRefreshed(token: string | null) {
+    this.refreshSubscribers.forEach((cb) => cb(token));
+    this.refreshSubscribers = [];
+  }
+
+  private async refreshAccessToken(): Promise<string | null> {
+    if (!this.refreshToken) return null;
+    try {
+      const res = await fetch(`${API_URL}/auth/refresh`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refreshToken: this.refreshToken }),
+      });
+      if (!res.ok) throw new Error('refresh failed');
+      const data = await res.json();
+      const tokens: AuthTokens = data.data ?? data;
+      this.accessToken = tokens.accessToken;
+      this.refreshToken = tokens.refreshToken;
+      return tokens.accessToken;
+    } catch {
+      return null;
+    }
+  }
+
   private async request<T>(
     endpoint: string,
-    options: RequestInit = {}
+    options: RequestInit = {},
+    _retry = 0,
   ): Promise<T> {
-    const headers: HeadersInit = {
+    const headers: Record<string, string> = {
       'Content-Type': 'application/json',
-      ...options.headers,
+      ...(options.headers as Record<string, string>),
     };
 
     if (this.accessToken) {
-      (headers as Record<string, string>)['Authorization'] = `Bearer ${this.accessToken}`;
+      headers['Authorization'] = `Bearer ${this.accessToken}`;
     }
 
-    const response = await fetch(`${API_URL}${endpoint}`, {
-      ...options,
-      headers,
-    });
+    let response: Response;
+    try {
+      response = await fetch(`${API_URL}${endpoint}`, {
+        ...options,
+        headers,
+      });
+    } catch (err) {
+      // Network error (server down, CORS blocked, offline)
+      const msg =
+        err instanceof TypeError && /fetch/i.test(err.message)
+          ? `Cannot reach server at ${API_BASE}. Is the backend running?`
+          : (err as Error).message || 'Network error';
+      throw new ApiError(msg, 0);
+    }
 
-    const data = await response.json();
+    // 401 → try refresh once
+    if (response.status === 401 && _retry === 0 && this.refreshToken) {
+      if (!this.isRefreshing) {
+        this.isRefreshing = true;
+        const newToken = await this.refreshAccessToken();
+        this.isRefreshing = false;
+        this.onTokenRefreshed(newToken);
+        if (!newToken) {
+          this.onRefreshFailed?.();
+          throw new ApiError('Session expired', 401);
+        }
+      }
+      // wait for refresh
+      return new Promise<T>((resolve, reject) => {
+        this.subscribeTokenRefresh((token) => {
+          if (!token) return reject(new ApiError('Session expired', 401));
+          this.request<T>(endpoint, options, _retry + 1).then(resolve, reject);
+        });
+      });
+    }
+
+    let data: any = null;
+    const text = await response.text();
+    try {
+      data = text ? JSON.parse(text) : null;
+    } catch {
+      data = { message: text };
+    }
 
     if (!response.ok) {
-      const err = new Error(data.message || 'Request failed');
-      (err as any).statusCode = response.status;
-      throw err;
+      const msg = data?.message || 'Request failed';
+      throw new ApiError(typeof msg === 'string' ? msg : JSON.stringify(msg), response.status);
     }
 
-    return data.data ?? data;
+    return (data?.data ?? data) as T;
+  }
+
+  private async uploadFileRequest<T>(
+    endpoint: string,
+    file: File,
+  ): Promise<T> {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const headers: Record<string, string> = {};
+    if (this.accessToken) headers['Authorization'] = `Bearer ${this.accessToken}`;
+
+    let res: Response;
+    try {
+      res = await fetch(`${API_URL}${endpoint}`, {
+        method: 'POST',
+        headers,
+        body: formData,
+      });
+    } catch (err) {
+      throw new ApiError(
+        `Cannot reach server at ${API_BASE}. Is the backend running?`,
+        0,
+      );
+    }
+    const data = await res.json();
+    if (!res.ok) throw new ApiError(data?.message || 'Upload failed', res.status);
+    return (data?.data ?? data) as T;
   }
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -56,16 +176,13 @@ class ApiClient {
   // ═══════════════════════════════════════════════════════════════════════════
 
   async register(dto: RegisterDto): Promise<{ user: User }> {
-    return this.request('/auth/register', {
-      method: 'POST',
-      body: JSON.stringify(dto),
-    });
+    return this.request('/auth/register', { method: 'POST', body: JSON.stringify(dto) });
   }
 
-  async verifyEmail(dto: VerifyEmailDto): Promise<{ user: User }> {
+  async verifyEmail(email: string, code: string): Promise<{ user: User }> {
     return this.request('/auth/verify-email', {
       method: 'POST',
-      body: JSON.stringify(dto),
+      body: JSON.stringify({ email, code }),
     });
   }
 
@@ -76,11 +193,22 @@ class ApiClient {
     });
   }
 
-  async login(dto: LoginDto): Promise<{ accessToken: string; refreshToken: string; user: User }> {
-    return this.request('/auth/login', {
+  async forgotPassword(email: string): Promise<void> {
+    return this.request('/auth/forgot-password', {
       method: 'POST',
-      body: JSON.stringify(dto),
+      body: JSON.stringify({ email }),
     });
+  }
+
+  async resetPassword(email: string, code: string, newPassword: string): Promise<void> {
+    return this.request('/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify({ email, code, newPassword }),
+    });
+  }
+
+  async login(dto: LoginDto): Promise<AuthResponse> {
+    return this.request('/auth/login', { method: 'POST', body: JSON.stringify(dto) });
   }
 
   async refreshTokens(refreshToken: string): Promise<AuthTokens> {
@@ -91,10 +219,14 @@ class ApiClient {
   }
 
   async logout(refreshToken: string): Promise<void> {
-    return this.request('/auth/logout', {
-      method: 'POST',
-      body: JSON.stringify({ refreshToken }),
-    });
+    try {
+      await this.request('/auth/logout', {
+        method: 'POST',
+        body: JSON.stringify({ refreshToken }),
+      });
+    } catch {
+      /* swallow */
+    }
   }
 
   async getMe(): Promise<User> {
@@ -132,14 +264,22 @@ class ApiClient {
   }
 
   // ═══════════════════════════════════════════════════════════════════════════
+  // MEDIA
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  async uploadFile(file: File): Promise<UploadResult> {
+    return this.uploadFileRequest('/media/upload', file);
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
   // FRIENDS
   // ═══════════════════════════════════════════════════════════════════════════
 
-  async getFriends(): Promise<Friend[]> {
+  async getFriends(): Promise<User[]> {
     return this.request('/friends');
   }
 
-  async sendFriendRequest(addresseeId: string): Promise<FriendRequest> {
+  async sendFriendRequest(addresseeId: string): Promise<any> {
     return this.request('/friends/requests', {
       method: 'POST',
       body: JSON.stringify({ addresseeId }),
@@ -154,7 +294,7 @@ class ApiClient {
     return this.request('/friends/requests/outgoing');
   }
 
-  async respondToRequest(requestId: string, status: 'accepted' | 'declined'): Promise<void> {
+  async respondToRequest(requestId: string, status: 'ACCEPTED' | 'DECLINED'): Promise<void> {
     return this.request(`/friends/requests/${requestId}`, {
       method: 'PATCH',
       body: JSON.stringify({ status }),
@@ -162,15 +302,11 @@ class ApiClient {
   }
 
   async unfriend(userId: string): Promise<void> {
-    return this.request(`/friends/${userId}`, {
-      method: 'DELETE',
-    });
+    return this.request(`/friends/${userId}`, { method: 'DELETE' });
   }
 
   async blockUser(userId: string): Promise<void> {
-    return this.request(`/friends/block/${userId}`, {
-      method: 'POST',
-    });
+    return this.request(`/friends/block/${userId}`, { method: 'POST' });
   }
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -192,21 +328,25 @@ class ApiClient {
     });
   }
 
-  async createGroupConversation(data: { name: string; memberIds: string[]; avatarUrl?: string }): Promise<Conversation> {
+  async createGroupConversation(data: {
+    name: string;
+    memberIds: string[];
+    description?: string;
+  }): Promise<Conversation> {
     return this.request('/conversations/group', {
       method: 'POST',
       body: JSON.stringify(data),
     });
   }
 
-  async updateConversation(id: string, data: Partial<Conversation>): Promise<Conversation> {
+  async updateConversation(id: string, data: { name?: string; avatarUrl?: string; description?: string }): Promise<Conversation> {
     return this.request(`/conversations/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(data),
     });
   }
 
-  async addMembers(conversationId: string, memberIds: string[]): Promise<void> {
+  async addMembers(conversationId: string, memberIds: string[]): Promise<Conversation> {
     return this.request(`/conversations/${conversationId}/members`, {
       method: 'POST',
       body: JSON.stringify({ memberIds }),
@@ -220,22 +360,18 @@ class ApiClient {
   }
 
   async leaveConversation(id: string): Promise<void> {
-    return this.request(`/conversations/${id}/leave`, {
-      method: 'POST',
-    });
+    return this.request(`/conversations/${id}/leave`, { method: 'POST' });
   }
 
-  async markConversationRead(id: string, lastMessageId?: string): Promise<void> {
+  async markConversationRead(id: string, lastMessageId?: string | null): Promise<void> {
     return this.request(`/conversations/${id}/read`, {
       method: 'POST',
-      body: JSON.stringify({ lastMessageId }),
+      body: JSON.stringify({ lastMessageId: lastMessageId ?? null }),
     });
   }
 
-  async toggleMute(id: string): Promise<void> {
-    return this.request(`/conversations/${id}/mute`, {
-      method: 'PATCH',
-    });
+  async toggleMute(id: string): Promise<{ muted: boolean }> {
+    return this.request(`/conversations/${id}/mute`, { method: 'PATCH' });
   }
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -244,8 +380,8 @@ class ApiClient {
 
   async getMessages(
     conversationId: string,
-    cursor?: string,
-    limit = 50
+    cursor?: string | null,
+    limit = 50,
   ): Promise<PaginatedResponse<Message>> {
     const params = new URLSearchParams({ limit: String(limit) });
     if (cursor) params.set('cursor', cursor);
@@ -254,7 +390,7 @@ class ApiClient {
 
   async sendMessage(
     conversationId: string,
-    data: { type?: string; content?: string; media?: unknown; replyTo?: string }
+    data: { type?: string; content?: string; media?: any; replyTo?: string },
   ): Promise<Message> {
     return this.request(`/conversations/${conversationId}/messages`, {
       method: 'POST',
@@ -270,19 +406,17 @@ class ApiClient {
   }
 
   async deleteMessage(messageId: string): Promise<void> {
-    return this.request(`/messages/${messageId}`, {
-      method: 'DELETE',
-    });
+    return this.request(`/messages/${messageId}`, { method: 'DELETE' });
   }
 
-  async addReaction(messageId: string, emoji: string): Promise<void> {
+  async addReaction(messageId: string, emoji: string): Promise<Message> {
     return this.request(`/messages/${messageId}/reactions`, {
       method: 'POST',
       body: JSON.stringify({ emoji }),
     });
   }
 
-  async removeReaction(messageId: string, emoji: string): Promise<void> {
+  async removeReaction(messageId: string, emoji: string): Promise<Message> {
     return this.request(`/messages/${messageId}/reactions`, {
       method: 'DELETE',
       body: JSON.stringify({ emoji }),
@@ -290,31 +424,44 @@ class ApiClient {
   }
 
   async searchMessages(conversationId: string, query: string): Promise<Message[]> {
-    return this.request(`/search/messages?conversationId=${conversationId}&q=${encodeURIComponent(query)}`);
+    return this.request(
+      `/search/messages?conversationId=${conversationId}&q=${encodeURIComponent(query)}`,
+    );
   }
 
   async getReadBy(messageId: string): Promise<User[]> {
     return this.request(`/messages/${messageId}/read-by`);
   }
 
-  async togglePin(messageId: string): Promise<void> {
-    return this.request(`/messages/${messageId}/pin`, {
-      method: 'POST',
-    });
+  async togglePin(messageId: string): Promise<Message> {
+    return this.request(`/messages/${messageId}/pin`, { method: 'POST' });
   }
 
   async getPinnedMessages(conversationId: string): Promise<Message[]> {
     return this.request(`/conversations/${conversationId}/pinned`);
   }
 
-  async toggleBookmark(messageId: string): Promise<void> {
-    return this.request(`/messages/${messageId}/bookmark`, {
-      method: 'POST',
-    });
+  async toggleBookmark(messageId: string): Promise<Message> {
+    return this.request(`/messages/${messageId}/bookmark`, { method: 'POST' });
   }
 
   async getBookmarks(): Promise<Message[]> {
     return this.request('/bookmarks');
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // AI
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  async aiGenerate(prompt: string, template?: AiTemplate, count?: number): Promise<AiGenerateResult> {
+    return this.request('/ai/generate', {
+      method: 'POST',
+      body: JSON.stringify({ prompt, template, count }),
+    });
+  }
+
+  async aiQuota(): Promise<{ remaining: number }> {
+    return this.request('/ai/quota');
   }
 }
 
